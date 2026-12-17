@@ -6,3 +6,5 @@
 6. Export percentage alongside the progress bar
 7. show export toast on completion with the file name and path
 8. In the logo or cover art section central option should be available both for top bottom and middle
+9. export manual should be a pdf but keep the same style as that in the web file
+10. Add my audio tag - press pray on splash screen app launch
