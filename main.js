@@ -51,12 +51,12 @@ ipcMain.handle('file:save', async (_e, name, data) => {
 ipcMain.handle('render:start', async (_e, opts, wav) => {
   if (job) cleanup();
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: 'resonance-' + new Date().toISOString().slice(0, 10) + '.mp4',
+    defaultPath: 'tonepuppet-' + new Date().toISOString().slice(0, 10) + '.mp4',
     filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
   });
   if (r.canceled || !r.filePath) return { ok: false, cancelled: true };
 
-  const wavPath = path.join(os.tmpdir(), 'resonance-' + process.pid + '-' + Date.now() + '.wav');
+  const wavPath = path.join(os.tmpdir(), 'tonepuppet-' + process.pid + '-' + Date.now() + '.wav');
   fs.writeFileSync(wavPath, Buffer.from(wav));
   const fps = String(opts.fps);
   const args = [

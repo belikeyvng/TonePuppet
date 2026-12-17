@@ -4,3 +4,4 @@
 4. Export preview and region selector with in depth controls
 5. when i switch tabs while exporting, a popup at the bottom should still show the progress
 6. Export percentage alongside the progress bar
+7. show export toast on completion with the file name and path
