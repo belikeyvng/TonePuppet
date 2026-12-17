@@ -1,0 +1,71 @@
+{
+  "name": "tonepuppet",
+  "version": "1.0.0",
+  "description": "Audio-reactive and MIDI falling-note visualizers with live preview and frame-perfect offline MP4 rendering.",
+  "main": "main.js",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node build.js && electron .",
+    "test": "node test/core.test.js && node test/looks.test.js && node test/stretch.test.js && node test/kick.test.js && node test/autopilot.test.js",
+    "dist": "node build.js && electron-builder",
+    "update-deps": "npm install --save-dev electron@latest electron-builder@latest && npm install ffmpeg-static@latest"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "audio.presspray.tonepuppet",
+    "productName": "TonePuppet",
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/icon.png",
+      "renderer/index.html",
+      "renderer/fonts/**",
+      "renderer/core.js",
+      "renderer/stretch.js",
+      "renderer/looks-midi.js",
+      "renderer/looks-scenes.js",
+      "renderer/looks-nature.js",
+      "renderer/looks-audio3.js",
+      "renderer/looks-midi3.js",
+      "renderer/looks-kit.js",
+      "renderer/looks-audio4.js",
+      "renderer/looks-audio5.js",
+      "renderer/looks-midi4.js",
+      "renderer/looks-midi5.js",
+      "renderer/looks-audio6.js",
+      "renderer/looks-midi6.js",
+      "renderer/looks-audio7.js",
+      "renderer/looks-midi7.js",
+      "renderer/looks-audio8.js",
+      "renderer/looks-midi8.js",
+      "renderer/looks-audio9.js",
+      "renderer/looks-midi9.js",
+      "renderer/looks-vintage.js",
+      "renderer/looks-audio.js",
+      "renderer/looks-audio2.js",
+      "node_modules/ffmpeg-static/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "icon": "build/icon.icns"
+    },
+    "linux": {
+      "icon": "build/icon-512.png",
+      "category": "AudioVideo"
+    }
+  }
+}
