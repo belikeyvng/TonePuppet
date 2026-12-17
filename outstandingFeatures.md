@@ -8,3 +8,4 @@
 8. In the logo or cover art section central option should be available both for top bottom and middle
 9. export manual should be a pdf but keep the same style as that in the web file
 10. Add my audio tag - press pray on splash screen app launch
+11. Follow the developer - add my links and my music to the app 
