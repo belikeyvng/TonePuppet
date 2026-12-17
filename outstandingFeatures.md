@@ -1,0 +1,6 @@
+1. export regions
+2. Optimize splash animation
+3. Auto Export quality (time previews)
+4. Export preview and region selector with in depth controls
+5. when i switch tabs while exporting, a popup at the bottom should still show the progress
+6. Export percentage alongside the progress bar
