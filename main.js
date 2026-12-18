@@ -17,12 +17,14 @@ let job = null; // { proc, wavPath, outPath, stderr, closed, exit }
 function createWindow() {
   win = new BrowserWindow({
     width: 1360, height: 900, minWidth: 900, minHeight: 640,
-    backgroundColor: '#0c0b11', title: 'TonePuppet', icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: '#0c0b11', title: 'TonePuppet', show: false, icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true,
     },
   });
+  win.once('ready-to-show', () => win.show());
+  setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
