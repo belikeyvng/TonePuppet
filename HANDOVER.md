@@ -234,3 +234,9 @@ Manual now covers: collection picker sheet, Help Fullscreen/Download, section br
 
 ### Icon alternatives
 The default in `build/` is the off-white tile with no outline (chosen by Jesse). `build/alt/yellow/` is the yellow tile and `build/alt/bare/` is the no-tile version with a cream halo; each has a full file set. To switch, copy the files from the chosen folder over `build/` (yellow also has its SVG sources). Note the white tile has low contrast on light taskbars by design.
+
+## Splash smoothness fix
+The splash looked frozen on desktop because (1) the whole app script ran synchronously before the first paint, and (2) the SVG animations (stroke draw, per-element head/mouth transforms) run on the main thread, so they stalled during startup. Now: the app script is a function (`__tpBoot`) started after two animation frames plus 60 ms, so the splash paints first; the splash animates only `transform` and `opacity` on the whole mark (`will-change`, compositor-driven, no mouth/string-draw animation); the saved light/dark theme is applied by a tiny head script so the splash never flashes the wrong theme; Electron's window uses `show: false` + `ready-to-show` (with a 4 s fallback) so there is no blank frame first. Total splash is about 1.9 s. Keep any new splash animation to transform/opacity.
+
+## Logo position (nine spots) and launch sound
+`S.logoPos` is now vertical `t|m|b` + horizontal `l|c|r` (nine values; `core.js` `drawLogoMark`). If the HUD text shares the same centred edge as the logo, the text stacks beside it. Launch sound: optional `assets/presspray-tag.(mp3|wav|ogg|m4a)` is embedded by `build.js` as `window.__TAG` and played once from `__tpBoot` while the splash shows; the switch in Tune > Tuning (`tonepuppet.tagsound`) only appears when a file is present. Electron sets `autoplay-policy=no-user-gesture-required`; in a plain browser the sound may be blocked until the first click. No sound file is committed yet.
