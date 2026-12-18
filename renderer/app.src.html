@@ -355,6 +355,16 @@ body.dragging::after {
 .wave { position: relative; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--panel); overflow: hidden; margin: 6px 0 10px; touch-action: none; cursor: pointer; }
 .wave canvas { display: block; width: 100%; height: 92px; }
 .wave-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); pointer-events: none; left: 0; }
+.prog-wrap { display: flex; align-items: center; gap: 10px; } .prog-wrap .progress { flex: 1; min-width: 0; } .prog-wrap b { font: 700 12px/1 var(--mono, ui-monospace, monospace); min-width: 3.4em; text-align: right; }
+.xchip, .xtoast { position: fixed; z-index: 90; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 32px)); background: var(--panel); color: var(--fg); border: 1.5px solid var(--edge); border-radius: 14px; box-shadow: 0 6px 0 var(--sh), 0 12px 40px rgba(0,0,0,.35); padding: 12px 14px; display: grid; gap: 8px; animation: pmup2 .16s ease-out; }
+.xchip[hidden], .xtoast[hidden] { display: none; }
+@keyframes pmup2 { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 920px) { .xchip, .xtoast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+.xc-top, .xt-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .xc-top span { font: 700 13px/1 var(--mono, ui-monospace, monospace); }
+.xc-sub { font-size: 11px; color: var(--muted); } .xchip .btn { justify-self: end; }
+.xt-name { font: 700 13px/1.3 var(--mono, ui-monospace, monospace); word-break: break-all; } .xt-path { font-size: 11px; color: var(--muted); word-break: break-all; }
+.xt-x { border: 1.5px solid var(--edge); background: var(--panel-2); border-radius: 8px; width: 26px; height: 26px; cursor: pointer; color: inherit; font: 700 14px/1 var(--mono, monospace); }
+@media (prefers-reduced-motion: reduce) { .xchip, .xtoast { animation: none; } }
 .wtools { margin: 0 0 8px; } .wtools .btn.sm, .nudge .btn.sm { padding: 5px 10px; min-width: 0; font-size: 12px; }
 .nudge { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 #bsec-pan { width: 100%; margin: -4px 0 8px; }
@@ -721,7 +731,7 @@ dialog.pop:not([open]) { display: none; }
           <div class="seg" id="seg-res" role="radiogroup" aria-label="Resolution"></div>
           <div class="seg" id="seg-fps" role="radiogroup" aria-label="Frame rate"></div>
           <div class="btn-row"><button class="btn primary" id="render" disabled>Render MP4</button><button class="btn" id="render-cancel" hidden>Cancel</button></div>
-          <div class="progress" id="progress" hidden><i id="progress-bar"></i></div>
+          <div class="prog-wrap" id="prog-wrap" hidden><div class="progress" id="progress"><i id="progress-bar"></i></div><b id="progress-pct">0%</b></div>
           <p class="hint" id="offline-hint"></p>
         </div>
         <div class="result" id="result" hidden>
@@ -770,6 +780,8 @@ dialog.pop:not([open]) { display: none; }
         </div>
       </section>
 </dialog>
+<div class="xchip" id="xchip" hidden role="status" aria-live="polite"><div class="xc-top"><b>Rendering MP4</b><span id="xc-pct">0%</span></div><div class="progress"><i id="xc-bar"></i></div><div class="xc-sub" id="xc-sub"></div><button class="btn sm" id="xc-cancel" type="button">Cancel</button></div>
+<div class="xtoast" id="xtoast" hidden role="status" aria-live="polite"><div class="xt-top"><b id="xt-title">Export finished</b><button class="xt-x" id="xt-close" type="button" aria-label="Dismiss">×</button></div><div class="xt-name" id="xt-name"></div><div class="xt-path" id="xt-path"></div><div class="btn-row" id="xt-acts"></div></div>
 <dialog class="help" id="help-dlg" aria-labelledby="help-title">
   <div class="help-hd"><b id="help-title">TonePuppet manual</b><span class="help-acts"><button class="btn" id="help-full" type="button" aria-pressed="false" title="Fill the whole screen">Fullscreen</button><button class="btn" id="help-dl" type="button" title="Save the manual as a file you can open offline">Download</button><button class="btn" id="help-close" type="button">Close</button></span></div>
   <iframe id="help-frame" title="TonePuppet user manual"></iframe>
@@ -1291,12 +1303,33 @@ function __tpBoot() {
     if (native && native.saveFile) {
       const r = await native.saveFile(name, await recBlob.arrayBuffer());
       say(r && r.ok ? 'Saved to ' + r.path : r && r.cancelled ? 'Save cancelled.' : 'Could not save the file.', !(r && (r.ok || r.cancelled)));
+      if (r && r.ok) exportToast('Recording saved', r.path);
       return;
     }
     const a = document.createElement('a');
     a.href = recUrl; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
+    exportToast('Recording saved', '', name, 'Saved to your browser\'s download folder.');
   }
+
+  /* ---------- export progress chip and completion toast ---------- */
+  const baseName = (p) => String(p || '').split(/[\\/]/).pop();
+  function xProg(done, sub) {
+    const pct = Math.round(done * 100) + '%';
+    $('progress-bar').style.width = (done * 100).toFixed(1) + '%'; $('progress-pct').textContent = pct;
+    $('xc-bar').style.width = (done * 100).toFixed(1) + '%'; $('xc-pct').textContent = pct; if (sub != null) $('xc-sub').textContent = sub;
+  }
+  function xShow(on) { $('prog-wrap').hidden = !on; $('xchip').hidden = !on; if (on) { $('xtoast').hidden = true; xProg(0, 'Preparing audio…'); } }
+  function exportToast(title, filePath, fileName, note) {
+    $('xt-title').textContent = title; $('xt-name').textContent = fileName || baseName(filePath); $('xt-path').textContent = filePath || note || '';
+    const acts = $('xt-acts'); acts.innerHTML = '';
+    const add = (l, f, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm' + (primary ? ' primary' : ''); b.textContent = l; b.addEventListener('click', f); acts.appendChild(b); };
+    if (native && filePath) { if (native.revealFile) add('Show in folder', () => native.revealFile(filePath), true); if (native.openFile) add('Open', () => native.openFile(filePath)); }
+    if (filePath && navigator.clipboard) add('Copy path', () => { navigator.clipboard.writeText(filePath).then(() => say('Path copied.')).catch(() => {}); });
+    $('xtoast').hidden = false; clearTimeout(exportToast._t); exportToast._t = setTimeout(() => { $('xtoast').hidden = true; }, 20000);
+  }
+  $('xt-close').addEventListener('click', () => { $('xtoast').hidden = true; });
+  $('xc-cancel').addEventListener('click', () => { cancelRender = true; $('xc-sub').textContent = 'Cancelling…'; });
 
   /* ---------- offline render (desktop app) ---------- */
   async function renderOffline() {
@@ -1308,8 +1341,7 @@ function __tpBoot() {
     pause();
     rendering = true; cancelRender = false;
     refreshUI();
-    $('progress').hidden = false;
-    $('progress-bar').style.width = '0%';
+    xShow(true);
     say('Preparing audio…');
     try {
       const sr = a.sampleRate, n = Math.ceil(duration * sr);
@@ -1337,21 +1369,23 @@ function __tpBoot() {
         if (i % 4 === 0 || i === total - 1) {
           const done = (i + 1) / total;
           const el = (performance.now() - t0) / 1000;
-          $('progress-bar').style.width = (done * 100).toFixed(1) + '%';
-          say('Rendering frame ' + (i + 1) + ' of ' + total + ' (' + Math.round(done * 100) + '%), about ' + fmt(el / done - el).replace(/\.\d$/, '') + ' left.');
+          const left = fmt(el / done - el).replace(/\.\d$/, '');
+          xProg(done, 'Frame ' + (i + 1) + ' of ' + total + ', about ' + left + ' left');
+          say('Rendering frame ' + (i + 1) + ' of ' + total + ' (' + Math.round(done * 100) + '%), about ' + left + ' left.');
           await new Promise((res) => setTimeout(res, 0));
         }
       }
-      say('Encoding…');
+      say('Encoding…'); $('xc-sub').textContent = 'Encoding…'; $('xc-pct').textContent = 'Almost done';
       const fin = await native.finishRender();
       if (!fin.ok) throw new Error(fin.error || 'Encoding failed.');
       say('Saved ' + fin.path);
+      exportToast('Render finished', fin.path);
     } catch (e) {
       try { await native.cancelRender(); } catch (_) { /* ignore */ }
       say('Render failed: ' + (e && e.message ? e.message : e), true);
     } finally {
       rendering = false;
-      $('progress').hidden = true;
+      xShow(false);
       refreshUI();
     }
   }
@@ -2353,7 +2387,7 @@ function __tpBoot() {
   window.__sec = { addAt, snapT, nudge, zoomAt, get view() { return [vs, viewLen()]; }, get secs() { return S.bumpSecs; }, paint };
   paint();
 })();
-window.__resonance = { get renderer() { return renderer; }, quality: { get level() { return qLevel; }, get mode() { return qMode; }, govern: qGovern, set: setQMode }, bench, seqTapAt, setRec, S, src, get duration() { return duration; }, play, pause, seek, now, loadDemo, setLook, setAspect, syncControls, markThumbsDirty, applyPreset, snapshot };
+window.__resonance = { exportToast, get renderer() { return renderer; }, quality: { get level() { return qLevel; }, get mode() { return qMode; }, govern: qGovern, set: setQMode }, bench, seqTapAt, setRec, S, src, get duration() { return duration; }, play, pause, seek, now, loadDemo, setLook, setAspect, syncControls, markThumbsDirty, applyPreset, snapshot };
 }
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(__tpBoot, 60)));
 </script>
