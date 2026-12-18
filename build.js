@@ -10,7 +10,10 @@ const [headRaw, restRaw] = tpl.split('<!--BODY-->');
 // The user manual is embedded so Help works offline in every build (skipped if docs/TonePuppet-manual.html is missing).
 const manualPath = path.join(__dirname, 'docs', 'TonePuppet-manual.html');
 const manualTag = fs.existsSync(manualPath) ? '<script>window.__MANUAL=' + JSON.stringify(fs.readFileSync(manualPath, 'utf8')).replace(/</g, '\\u003c') + ';</script>' : '';
-const rest = restRaw ? restRaw.replace('<!--MANUAL-->', () => manualTag) : restRaw;
+const tagFile = ['mp3', 'wav', 'ogg', 'm4a'].map((e) => path.join(__dirname, 'assets', 'presspray-tag.' + e)).find((f) => fs.existsSync(f));
+const tagMime = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4' };
+const tagTag = tagFile ? '<script>window.__TAG="data:' + tagMime[path.extname(tagFile).slice(1)] + ';base64,' + fs.readFileSync(tagFile).toString('base64') + '";</script>' : '';
+const rest = restRaw ? restRaw.replace('<!--MANUAL-->', () => manualTag + tagTag) : restRaw;
 // Fonts: desktop links the bundled files, the standalone file inlines them (works from a double-click, fully offline),
 // the published artifact keeps the Google Fonts link because its sandbox only allows that host.
 const googleFonts = fs.readFileSync(path.join(dir, 'fonts-google.html'), 'utf8');

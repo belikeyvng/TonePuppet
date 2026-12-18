@@ -1075,8 +1075,10 @@
     const hasCard = S.titleCard && ((S.title || '').trim() || (S.artist || '').trim());
     const a = (S.logoOpacity == null ? 0.9 : S.logoOpacity) * (hasCard ? smoothstep(3.6, 4.6, t) : 1);
     if (a < 0.01) return;
-    const pos = S.logoPos || 'tr';
-    paintLogo(F, pos[1] === 'l' ? M.pad + M.sz / 2 : W - M.pad - M.sz / 2, pos[0] === 't' ? M.pad + M.sz / 2 : H - M.pad - M.sz / 2, M.sz, a);
+    const pos = S.logoPos || 'tr'; /* vertical t / m / b, then horizontal l / c / r */
+    const lx = pos[1] === 'l' ? M.pad + M.sz / 2 : pos[1] === 'c' ? W / 2 : W - M.pad - M.sz / 2;
+    const ly = pos[0] === 't' ? M.pad + M.sz / 2 : pos[0] === 'm' ? H / 2 : H - M.pad - M.sz / 2;
+    paintLogo(F, lx, ly, M.sz, a);
   }
 
   function drawHud(F) {
@@ -1109,7 +1111,8 @@
       const LM2 = logoMetrics(F); // share a corner with the watermark: step the text aside
       if (LM2 && S.logoMark !== false && (S.logoPos || 'tr') === pos && (left || right)) x += (left ? 1 : -1) * (LM2.sz + 14 * sc);
       x += (left ? 1 : right ? -1 : 0) * (S.hudX || 0) / 100 * W;
-      const y = pos[0] === 'b' ? H - pad - (S.hudY || 0) / 100 * H : pad + (S.hudY || 0) / 100 * H;
+      let y = pos[0] === 'b' ? H - pad - (S.hudY || 0) / 100 * H : pad + (S.hudY || 0) / 100 * H;
+      if (LM2 && S.logoMark !== false && (S.logoPos || 'tr') === pos && !left && !right) y += (pos[0] === 'b' ? -1 : 1) * (LM2.sz + 14 * sc); // centred logo and text share an edge: stack the text beside it
       hudBlock(F, x, y, 1, hudA, left ? 'left' : right ? 'right' : 'center', ink, soft, fam);
     }
   }
