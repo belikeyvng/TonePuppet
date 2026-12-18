@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld('resonance', {
   sendFrame: (jpeg) => ipcRenderer.invoke('render:frame', jpeg),
   finishRender: () => ipcRenderer.invoke('render:finish'),
   cancelRender: () => ipcRenderer.invoke('render:cancel'),
+  revealFile: (p) => ipcRenderer.invoke('file:reveal', p),
+  openFile: (p) => ipcRenderer.invoke('file:open', p),
 });

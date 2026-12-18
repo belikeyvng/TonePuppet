@@ -1,5 +1,5 @@
 // Electron main process: window, native save dialogs and the FFmpeg pipe for offline renders.
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -109,6 +109,9 @@ ipcMain.handle('render:finish', async () => {
   if (j.exit !== 0) return { ok: false, error: j.stderr.trim() || 'FFmpeg exited with code ' + j.exit };
   return { ok: true, path: j.outPath };
 });
+
+ipcMain.handle('file:reveal', async (_e, p) => { try { if (typeof p === 'string' && fs.existsSync(p)) { shell.showItemInFolder(p); return { ok: true }; } } catch (e) { /* ignore */ } return { ok: false }; });
+ipcMain.handle('file:open', async (_e, p) => { try { if (typeof p === 'string' && fs.existsSync(p)) { const err = await shell.openPath(p); return { ok: !err, error: err || undefined }; } } catch (e) { /* ignore */ } return { ok: false }; });
 
 ipcMain.handle('render:cancel', async () => {
   if (job) {
