@@ -355,6 +355,7 @@ body.dragging::after {
 .wave { position: relative; border: 1.5px solid var(--edge); border-radius: 10px; background: var(--panel); overflow: hidden; margin: 6px 0 10px; touch-action: none; cursor: pointer; }
 .wave canvas { display: block; width: 100%; height: 92px; }
 .wave-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); pointer-events: none; left: 0; }
+.xr-times { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 4px 0 8px; } .xr-times label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); } .xr-times input { width: 100%; min-width: 0; }
 .prog-wrap { display: flex; align-items: center; gap: 10px; } .prog-wrap .progress { flex: 1; min-width: 0; } .prog-wrap b { font: 700 12px/1 var(--mono, ui-monospace, monospace); min-width: 3.4em; text-align: right; }
 .xchip, .xtoast { position: fixed; z-index: 90; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 32px)); background: var(--panel); color: var(--fg); border: 1.5px solid var(--edge); border-radius: 14px; box-shadow: 0 6px 0 var(--sh), 0 12px 40px rgba(0,0,0,.35); padding: 12px 14px; display: grid; gap: 8px; animation: pmup2 .16s ease-out; }
 .xchip[hidden], .xtoast[hidden] { display: none; }
@@ -721,6 +722,25 @@ dialog.pop:not([open]) { display: none; }
           <label class="chk"><input type="checkbox" id="safe"><span>Show safe-area guide on the preview</span></label>
           <p class="hint" id="xp-hint"></p>
         </div>
+        <div class="row" id="xr">
+          <span class="lbl">Region and fades</span>
+          <label class="chk"><input type="checkbox" id="xr-on"><span>Export only part of the song</span></label>
+          <div id="xr-box" hidden>
+            <div class="wave" id="xr-wrap"><canvas id="xr-wave" aria-label="Song waveform with the export region"></canvas><i class="wave-head" id="xr-head"></i></div>
+            <div class="xr-times">
+              <label>Start <input type="text" id="xr-a" inputmode="decimal" autocomplete="off" aria-label="Region start"></label><button class="btn sm" id="xr-a-set" type="button">Use playhead</button>
+              <label>End <input type="text" id="xr-b" inputmode="decimal" autocomplete="off" aria-label="Region end"></label><button class="btn sm" id="xr-b-set" type="button">Use playhead</button>
+            </div>
+            <label class="chk"><input type="checkbox" id="xr-snap"><span>Snap to bars</span></label>
+            <p class="hint" id="xr-len"></p>
+          </div>
+          <div class="row"><label for="fade-in">Fade in <output id="o-fade-in">Off</output></label><input type="range" id="fade-in" min="0" max="10" step="0.1" value="0"></div>
+          <div class="row"><label for="fade-out">Fade out <output id="o-fade-out">Off</output></label><input type="range" id="fade-out" min="0" max="15" step="0.1" value="0"></div>
+          <div class="seg" id="seg-fade-curve" role="radiogroup" aria-label="Fade shape"></div>
+          <label class="chk"><input type="checkbox" id="fade-black"><span>Fade the picture to black too</span></label>
+          <div class="btn-row"><button class="btn" id="xr-prev" type="button" disabled>Preview export</button></div>
+          <p class="hint">Applies to both Record and Render MP4. Preview plays just the region with the fades, so you can hear how the ending lands.</p>
+        </div>
         <div class="row">
           <span class="lbl">Record live</span>
           <div class="btn-row"><button class="btn rec" id="rec" disabled>Record</button></div>
@@ -886,7 +906,7 @@ function __tpBoot() {
 
   /* ---------- source state ---------- */
   const src = { demo: false, audio: null, orig: null, midi: null, midiName: '', synth: null };
-  let actx = null, master = null, recDest = null;
+  let actx = null, master = null, recDest = null, fadeGain = null;
   let buffer = null, renderer = null, duration = 0;
   const P = { playing: false, pos: 0, startCtx: 0, node: null };
   let recorder = null, recChunks = [], recBlob = null, recUrl = null, rendering = false, cancelRender = false;
@@ -900,6 +920,7 @@ function __tpBoot() {
     recDest = actx.createMediaStreamDestination();
     master.connect(actx.destination);
     master.connect(recDest);
+    fadeGain = actx.createGain(); fadeGain.connect(master); // export fades ride on this node, so the preview and the recording both hear them
   }
 
   const fmt = (t) => {
@@ -1067,7 +1088,7 @@ function __tpBoot() {
     stopNode();
     const node = actx.createBufferSource();
     node.buffer = buffer;
-    node.connect(master);
+    node.connect(fadeGain);
     node.start(0, Math.min(P.pos, Math.max(0, buffer.duration - 0.001)));
     P.node = node;
     P.startCtx = clk();
@@ -1103,7 +1124,32 @@ function __tpBoot() {
   let loopOn = false;
   const spSemis = () => (sp.tape ? 12 * Math.log2(sp.speed) : sp.semis);
   /* bump step sequencer (Pattern mode): LED grid, one channel, three states per step: 0 off, 1 hit, 2 accent */
-  let secPaint = () => {}, secHead = () => {};
+  let secPaint = () => {}, secHead = () => {}, xrPaint = () => {}, xrHead = () => {};
+  /* ---------- export region and fades ---------- */
+  const XP = { on: false, a: 0, b: 0, fi: 0, fo: 0, curve: 'smooth', black: false, run: null };
+  const xRegion = () => (XP.on && XP.b - XP.a >= 0.5 ? { a: Math.max(0, XP.a), b: Math.min(duration, XP.b) } : { a: 0, b: duration });
+  function xFades(len) { let fi = Math.max(0, XP.fi), fo = Math.max(0, XP.fo); if (fi + fo > len) { const k = len / (fi + fo); fi *= k; fo *= k; } return { fi, fo }; }
+  const xCurve = (x) => { x = Math.max(0, Math.min(1, x)); return XP.curve === 'linear' ? x : 0.5 - 0.5 * Math.cos(Math.PI * x); };
+  /* gain 0..1 at `rel` seconds into an export of length `len` */
+  function fadeAt(rel, len) { const f = xFades(len); let g = 1; if (f.fi > 0 && rel < f.fi) g *= xCurve(rel / f.fi); if (f.fo > 0 && rel > len - f.fo) g *= xCurve((len - rel) / f.fo); return g; }
+  function xSchedule() {
+    if (!actx || !fadeGain) return;
+    const rg = xRegion(), len = rg.b - rg.a, f = xFades(len), t0 = actx.currentTime, g = fadeGain.gain;
+    try {
+      g.cancelScheduledValues(0); g.setValueAtTime(f.fi > 0 ? 0 : 1, t0);
+      const curve = (up) => Float32Array.from({ length: 64 }, (_, i) => xCurve(up ? i / 63 : 1 - i / 63));
+      if (f.fi > 0) g.setValueCurveAtTime(curve(true), t0, f.fi);
+      if (f.fo > 0) g.setValueCurveAtTime(curve(false), t0 + len - f.fo, f.fo);
+    } catch (e) { /* the picture still fades if the audio ramp is refused */ }
+  }
+  function xClear() { XP.run = null; if (actx && fadeGain) { try { fadeGain.gain.cancelScheduledValues(0); fadeGain.gain.setValueAtTime(1, actx.currentTime); } catch (e) { /* ignore */ } } try { xrPaint(); } catch (e) { /* ignore */ } }
+  function xEnd() { const run = XP.run; if (!run) return; if (recorder && recorder.state === 'recording') stopRecording(); pause(); P.pos = run.b; xClear(); }
+  function xOverlay(t) {
+    if (!XP.run || !XP.black) return;
+    const al = 1 - fadeAt(t - XP.run.a, XP.run.b - XP.run.a);
+    if (al > 0.002) { ctx.save(); ctx.globalAlpha = Math.min(1, al); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, view.width, view.height); ctx.restore(); }
+  }
+  function xPreview() { if (!buffer) return; if (XP.run) { pause(); xClear(); refreshTransport(); return; } const rg = xRegion(); seek(rg.a); XP.run = { kind: 'preview', a: rg.a, b: rg.b }; play(); xSchedule(); xrPaint(); }
   let seqHead = -1;
   function seqLen() { return Math.min(64, S.bumpBars * 4 * S.bumpGrid); }
   function seqSet(i, v) { const a = S.bumpPat.padEnd(64, '0').split(''); a[i] = String(v); S.bumpPat = a.join(''); }
@@ -1283,14 +1329,14 @@ function __tpBoot() {
       recUrl = URL.createObjectURL(recBlob);
       $('result-video').src = recUrl;
       $('result').hidden = false;
-      recorder = null;
+      recorder = null; xClear();
       say('Recording finished.');
       refreshUI();
     };
-    seek(0);
-    play();
+    const rg = xRegion(); seek(rg.a); XP.run = { kind: 'rec', a: rg.a, b: rg.b };
+    play(); xSchedule();
     recorder.start(250);
-    say('Recording… the track plays once from the start.');
+    say(XP.on ? 'Recording the chosen region…' : 'Recording… the track plays once from the start.');
     refreshUI();
   }
   function stopRecording() {
@@ -1337,22 +1383,23 @@ function __tpBoot() {
     const a = activeAudio();
     const [W, H] = EXPORT[S.aspect][exportRes];
     const fps = exportFps;
-    const total = Math.ceil(duration * fps);
+    const rg = xRegion(), dur = rg.b - rg.a, total = Math.ceil(dur * fps);
     pause();
     rendering = true; cancelRender = false;
     refreshUI();
     xShow(true);
     say('Preparing audio…');
     try {
-      const sr = a.sampleRate, n = Math.ceil(duration * sr);
+      const sr = a.sampleRate, n = Math.ceil(dur * sr), s0 = Math.floor(rg.a * sr);
       const chans = [0, 1].map((i) => {
         const s = a.channels[Math.min(i, a.channels.length - 1)];
         const out = new Float32Array(n);
-        out.set(s.subarray(0, Math.min(s.length, n)));
+        out.set(s.subarray(s0, Math.min(s.length, s0 + n)));
+        if (XP.fi > 0 || XP.fo > 0) for (let k = 0; k < n; k++) out[k] *= fadeAt(k / sr, dur);
         return out;
       });
       const wav = R.encodeWav(chans, sr);
-      const start = await native.startRender({ width: W, height: H, fps, duration }, wav);
+      const start = await native.startRender({ width: W, height: H, fps, duration: dur }, wav);
       if (!start.ok) { say(start.cancelled ? 'Render cancelled.' : start.error || 'Render could not start.', !start.cancelled); return; }
 
       const cv = document.createElement('canvas');
@@ -1362,7 +1409,8 @@ function __tpBoot() {
       const t0 = performance.now();
       for (let i = 0; i < total; i++) {
         if (cancelRender) { await native.cancelRender(); say('Render cancelled.'); return; }
-        rr.frame(c, W, H, i / fps, 1 / fps, S);
+        rr.frame(c, W, H, rg.a + i / fps, 1 / fps, S);
+        if (XP.black && (XP.fi > 0 || XP.fo > 0)) { const al = 1 - fadeAt(i / fps, dur); if (al > 0.002) { c.save(); c.globalAlpha = Math.min(1, al); c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.restore(); } }
         const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.93));
         const r = await native.sendFrame(await blob.arrayBuffer());
         if (!r.ok) throw new Error(r.error || 'FFmpeg stopped unexpectedly.');
@@ -1738,7 +1786,7 @@ function __tpBoot() {
   }
 
   function refreshUI() {
-    secPaint();
+    secPaint(); xrPaint();
     const a = activeAudio();
     $('play').disabled = !buffer;
     ['tp-restart', 'tp-back', 'tp-fwd', 'tp-loop'].forEach((id) => { $(id).disabled = !buffer; });
@@ -1939,6 +1987,8 @@ function __tpBoot() {
     const dt = Math.min(0.1, Math.max(0.001, (ts - last) / 1000));
     last = ts;
     const t = buffer ? now() : 0;
+    if (XP.run && P.playing && t >= XP.run.b - 0.001) xEnd();
+    else if (XP.run && XP.run.kind === 'preview' && !P.playing) xClear();
     if (P.playing && t >= duration - 0.001) { if (loopOn && !recorder && !rendering) seek(0); else onEnd(); }
     // Paused + nothing changed since the last paint -> skip the draw (frames are deterministic, so the picture is identical).
     const sig = P.playing ? null : stateSig(t);
@@ -1946,14 +1996,14 @@ function __tpBoot() {
       forceDraw = false; lastSig = sig;
       if (renderer) {
         const q0 = performance.now();
-        try { renderer.frame(ctx, view.width, view.height, t, dt, S); frameErr = ''; if (S.bumpMode === 'pattern') paintSeqHead(S.bump ? renderer.seqPos : -1); qGovern(performance.now() - q0); }
+        try { renderer.frame(ctx, view.width, view.height, t, dt, S); xOverlay(t); frameErr = ''; if (S.bumpMode === 'pattern') paintSeqHead(S.bump ? renderer.seqPos : -1); qGovern(performance.now() - q0); }
         catch (e) { const m = String((e && e.message) || e); if (m !== frameErr) { frameErr = m; console.error(e); say('Drawing error: ' + m + ' (style: ' + S.look + '). Try another style.', true); } }
       } else { ctx.fillStyle = '#08070d'; ctx.fillRect(0, 0, view.width, view.height); }
     }
     if (ts - uiTick > 80) {
       uiTick = ts;
       $('time').textContent = fmt(t) + ' / ' + fmt(duration);
-      secHead(t); if (!view._scrubbing() && duration) { $('scrub').value = Math.round((t / duration) * 1000); paintRange($('scrub')); }
+      secHead(t); xrHead(t); if (!view._scrubbing() && duration) { $('scrub').value = Math.round((t / duration) * 1000); paintRange($('scrub')); }
     }
     processThumbs();
   }
@@ -2385,6 +2435,75 @@ function __tpBoot() {
   };
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(wrap);
   window.__sec = { addAt, snapT, nudge, zoomAt, get view() { return [vs, viewLen()]; }, get secs() { return S.bumpSecs; }, paint };
+  paint();
+})();
+/* export region editor and fade controls */
+(function () {
+  const on = $('xr-on'), box = $('xr-box'), cv = $('xr-wave'), wrap = $('xr-wrap'), head = $('xr-head'), ia = $('xr-a'), ib = $('xr-b'), snap = $('xr-snap'), lenEl = $('xr-len');
+  if (!on || !cv) return;
+  const KEY = 'tonepuppet.xport.v1'; const st = store.get(KEY, {});
+  XP.fi = Math.max(0, Math.min(10, +st.fi || 0)); XP.fo = Math.max(0, Math.min(15, +st.fo || 0)); XP.curve = st.curve === 'linear' ? 'linear' : 'smooth'; XP.black = !!st.black; snap.checked = st.snap !== false;
+  const save = () => store.set(KEY, { fi: XP.fi, fo: XP.fo, curve: XP.curve, black: XP.black, snap: snap.checked });
+  let peaks = null, pbuf = null, pw = 0, lastBuf = null, drag = '';
+  const fmtT = (t) => { const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };
+  const parseT = (s) => { s = String(s).trim().replace(',', '.'); const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(s); if (m) return +m[1] * 60 + +m[2]; const v = parseFloat(s); return Number.isFinite(v) ? v : NaN; };
+  function barSnap(t) {
+    t = Math.max(0, Math.min(duration || 0, t)); if (!snap.checked || !renderer) return Math.round(t * 100) / 100;
+    const bt = R.beatInfo(S, src.midi, renderer.estimate, 0); if (!bt || !(bt.spb > 0)) return Math.round(t * 100) / 100;
+    const t0 = -(bt.idx + bt.phase) * bt.spb, n = Math.round((t - t0) / (bt.spb * 4)); return Math.max(0, Math.min(duration, Math.round((t0 + n * bt.spb * 4) * 1000) / 1000));
+  }
+  function norm(which) { const d = duration || 0; XP.a = Math.max(0, Math.min(d - 0.5, XP.a)); XP.b = Math.min(d, Math.max(XP.a + 0.5, XP.b)); if (which === 'a' && XP.b - XP.a < 0.5) XP.a = XP.b - 0.5; }
+  function getPeaks(w) {
+    if (!buffer) return null; if (peaks && pbuf === buffer && pw === w) return peaks;
+    const ch = buffer.getChannelData(0), out = new Float32Array(w), step = ch.length / w; let mx = 0;
+    for (let i = 0; i < w; i++) { let m = 0; const s = Math.floor(i * step), e = Math.min(ch.length, Math.floor((i + 1) * step)), k = Math.max(1, Math.floor((e - s) / 48)); for (let j = s; j < e; j += k) { const v = Math.abs(ch[j]); if (v > m) m = v; } out[i] = m; if (m > mx) mx = m; }
+    if (mx > 0) for (let i = 0; i < w; i++) out[i] /= mx; peaks = out; pbuf = buffer; pw = w; return out;
+  }
+  function draw() {
+    if (box.hidden) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(40, wrap.clientWidth), w = Math.round(cw * dpr), h = Math.round(92 * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d'), fg = getComputedStyle(document.body).color, d = duration || 0; g.clearRect(0, 0, w, h);
+    if (!buffer || !d) { g.fillStyle = fg; g.globalAlpha = 0.5; g.font = (12 * dpr) + 'px ui-monospace, monospace'; g.textAlign = 'center'; g.fillText('Load a song to pick a region', w / 2, h / 2); return; }
+    const xs = (t) => (t / d) * w, pk = getPeaks(w), ax = xs(XP.a), bx = xs(XP.b);
+    g.globalAlpha = 0.22; g.fillStyle = '#ffc21a'; g.fillRect(ax, 0, Math.max(1, bx - ax), h);
+    g.globalAlpha = 0.85; g.fillStyle = fg; for (let x = 0; x < w; x++) { const a = Math.max(1, pk[x] * h * 0.42); g.fillRect(x, h / 2 - a, 1, a * 2); }
+    g.globalAlpha = 0.55; g.fillStyle = getComputedStyle(document.body).backgroundColor || '#fff'; g.fillRect(0, 0, ax, h); g.fillRect(bx, 0, w - bx, h);
+    const len = XP.b - XP.a, f = xFades(len); g.globalAlpha = 0.9; g.strokeStyle = '#ee2a1c'; g.lineWidth = 2 * dpr; g.beginPath();
+    if (f.fi > 0) { g.moveTo(ax, h); g.lineTo(xs(XP.a + f.fi), 6 * dpr); } if (f.fo > 0) { g.moveTo(xs(XP.b - f.fo), 6 * dpr); g.lineTo(bx, h); } g.stroke();
+    g.globalAlpha = 1; g.fillStyle = '#ffc21a'; g.strokeStyle = '#151514'; g.lineWidth = dpr; [ax, bx].forEach((x, i) => { g.fillRect(x - 3 * dpr, 0, 6 * dpr, h); g.strokeRect(x - 3 * dpr, 0, 6 * dpr, h); });
+  }
+  function fields() { ia.value = fmtT(XP.a); ib.value = fmtT(XP.b); lenEl.textContent = 'Length ' + fmtT(XP.b - XP.a) + ' of ' + fmtT(duration || 0) + '.'; }
+  function outputs() {
+    $('fade-in').value = XP.fi; $('fade-out').value = XP.fo; paintRange($('fade-in')); paintRange($('fade-out'));
+    $('o-fade-in').textContent = XP.fi > 0 ? XP.fi.toFixed(1) + ' s' : 'Off'; $('o-fade-out').textContent = XP.fo > 0 ? XP.fo.toFixed(1) + ' s' : 'Off';
+    $('fade-black').checked = XP.black; on.checked = XP.on; box.hidden = !XP.on; $('xr-prev').disabled = !buffer; $('xr-prev').textContent = XP.run && XP.run.kind === 'preview' ? 'Stop preview' : 'Preview export';
+  }
+  function paint() {
+    if (buffer !== lastBuf) { lastBuf = buffer; XP.a = 0; XP.b = duration || 0; XP.on = false; }
+    outputs(); if (XP.on) { fields(); draw(); }
+  }
+  const xT = (e) => { const r = wrap.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (duration || 0); };
+  wrap.addEventListener('pointerdown', (e) => {
+    if (!duration) return; const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, ax = (XP.a / duration) * r.width, bx = (XP.b / duration) * r.width;
+    drag = Math.abs(x - ax) <= 11 && Math.abs(x - ax) <= Math.abs(x - bx) ? 'a' : Math.abs(x - bx) <= 11 ? 'b' : ''; wrap.setPointerCapture(e.pointerId); if (drag) e.preventDefault();
+  });
+  wrap.addEventListener('pointermove', (e) => { if (!drag) return; XP[drag] = barSnap(xT(e)); norm(drag); fields(); draw(); });
+  wrap.addEventListener('pointerup', (e) => { if (drag) { drag = ''; paint(); return; } if (duration) seek(xT(e)); });
+  [[ia, 'a'], [ib, 'b']].forEach(([el, k]) => el.addEventListener('change', () => { const v = parseT(el.value); if (Number.isFinite(v)) { XP[k] = Math.max(0, Math.min(duration, v)); norm(k); } paint(); }));
+  $('xr-a-set').addEventListener('click', () => { XP.a = barSnap(now()); norm('a'); paint(); });
+  $('xr-b-set').addEventListener('click', () => { XP.b = barSnap(now()); norm('b'); paint(); });
+  on.addEventListener('change', () => { XP.on = on.checked; if (XP.on && XP.b - XP.a < 0.5) { XP.a = 0; XP.b = duration || 0; } paint(); });
+  snap.addEventListener('change', save);
+  $('fade-in').addEventListener('input', (e) => { XP.fi = +e.target.value; outputs(); draw(); save(); });
+  $('fade-out').addEventListener('input', (e) => { XP.fo = +e.target.value; outputs(); draw(); save(); });
+  $('fade-black').addEventListener('change', (e) => { XP.black = e.target.checked; save(); });
+  makeSeg('seg-fade-curve', [{ v: 'smooth', l: 'Smooth fade' }, { v: 'linear', l: 'Straight fade' }], () => XP.curve, (v) => { XP.curve = v; save(); draw(); });
+  $('xr-prev').addEventListener('click', () => { xPreview(); paint(); });
+  xrPaint = paint;
+  xrHead = (t) => { if (box.hidden || !duration) return; head.style.left = Math.min(100, (t / duration) * 100) + '%'; };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(wrap);
+  window.__xr = { XP, fadeAt, xRegion, paint };
   paint();
 })();
 window.__resonance = { exportToast, get renderer() { return renderer; }, quality: { get level() { return qLevel; }, get mode() { return qMode; }, govern: qGovern, set: setQMode }, bench, seqTapAt, setRec, S, src, get duration() { return duration; }, play, pause, seek, now, loadDemo, setLook, setAspect, syncControls, markThumbsDirty, applyPreset, snapshot };
