@@ -44,8 +44,16 @@ function cleanup() {
   job = null;
 }
 
-ipcMain.handle('file:save', async (_e, name, data) => {
-  const r = await dialog.showSaveDialog(win, { defaultPath: name });
+const goodDir = (d) => { try { return typeof d === 'string' && d && fs.statSync(d).isDirectory() ? d : ''; } catch (e) { return ''; } };
+ipcMain.handle('settings:pickFolder', async (_e, cur) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: goodDir(cur) || undefined });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, cancelled: true };
+  return { ok: true, path: r.filePaths[0] };
+});
+
+ipcMain.handle('file:save', async (_e, name, data, dir) => {
+  const d = goodDir(dir);
+  const r = await dialog.showSaveDialog(win, { defaultPath: d ? path.join(d, path.basename(String(name))) : name });
   if (r.canceled || !r.filePath) return { ok: false, cancelled: true };
   fs.writeFileSync(r.filePath, Buffer.from(data));
   return { ok: true, path: r.filePath };
@@ -54,7 +62,7 @@ ipcMain.handle('file:save', async (_e, name, data) => {
 ipcMain.handle('render:start', async (_e, opts, wav) => {
   if (job) cleanup();
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: (String(opts.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80) || 'resonance-' + new Date().toISOString().slice(0, 10)) + '.mp4',
+    defaultPath: path.join(goodDir(opts.dir) || '', (String(opts.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80) || 'resonance-' + new Date().toISOString().slice(0, 10)) + '.mp4'),
     filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
   });
   if (r.canceled || !r.filePath) return { ok: false, cancelled: true };

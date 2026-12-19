@@ -1,6 +1,6 @@
 <title>TonePuppet</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23f7f6f2%22/%3E%3Cg transform=%22translate%2832 32.5%29 scale%281.12%29 translate%28-24 -23.5%29%22%3E%3Crect x=%225%22 y=%222%22 width=%2238%22 height=%226%22 rx=%223%22 fill=%22%23ee2a1c%22/%3E%3Cpath d=%22M15 8v10M33 8v10%22 stroke=%22%23151514%22 stroke-width=%222%22 fill=%22none%22/%3E%3Crect x=%227%22 y=%2217%22 width=%2234%22 height=%2228%22 rx=%2210%22 fill=%22%23151514%22/%3E%3Ccircle cx=%2217.5%22 cy=%2228%22 r=%223.9%22 fill=%22%23f4f3ef%22/%3E%3Ccircle cx=%2230.5%22 cy=%2228%22 r=%223.9%22 fill=%22%23f4f3ef%22/%3E%3Cg fill=%22%23151514%22/%3E%3Cg fill=%22%23f4f3ef%22%3E%3Crect x=%2214%22 y=%2235%22 width=%222.6%22 height=%227%22 rx=%221.3%22/%3E%3Crect x=%2218.9%22 y=%2233.5%22 width=%222.6%22 height=%2210%22 rx=%221.3%22/%3E%3Crect x=%2223.7%22 y=%2232.5%22 width=%222.6%22 height=%2212%22 rx=%221.3%22/%3E%3Crect x=%2228.5%22 y=%2233.5%22 width=%222.6%22 height=%2210%22 rx=%221.3%22/%3E%3Crect x=%2233.4%22 y=%2235%22 width=%222.6%22 height=%227%22 rx=%221.3%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
-<script>try{var __t=localStorage.getItem("tonepuppet.theme");if(__t==="light"||__t==="dark")document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
+<script>try{var __t=localStorage.getItem("tonepuppet.theme");if(__t==="light"||__t==="dark")document.documentElement.setAttribute("data-theme",__t);if(localStorage.getItem("tonepuppet.splash")==="0")document.documentElement.classList.add("nosplash")}catch(e){}</script>
 <meta name="claude:search" content="TonePuppet turns a song or a MIDI file into a music visualizer. Pick from 200 styles, recolour them, add a beat bump with a step sequencer you can tap in like a drum pad, then record a video. A dark and light, retro hardware look with a built-in manual. Similar to an audio spectrum or MIDI falling-notes video maker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--FONTS-->
@@ -357,6 +357,28 @@ body.dragging::after {
 .wave-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); pointer-events: none; left: 0; }
 .adv-title { font-family: var(--font-display); font-size: 17px; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 6px; }
 .adv-sum { margin: 0 0 8px; font-weight: 700; font-size: 13px; line-height: 1.4; }
+.pick-open-note { font-size: 12px; }
+dialog.pick { border: 1.5px solid var(--fg); background: var(--panel); color: var(--fg); border-radius: 18px; padding: 0; width: min(1180px, 90vw); height: min(88dvh, 860px); max-height: none; overflow: hidden; box-shadow: 6px 6px 0 var(--fg); }
+dialog.pick[open] { display: flex; flex-direction: column; }
+dialog.pick::backdrop { background: rgba(10,10,9,.55); }
+dialog.pick .help-hd .hint { margin-right: auto; margin-left: 12px; }
+.pk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1.5px solid var(--line); }
+.pk-bar input[type=search] { flex: 1 1 240px; min-width: 0; }
+.pk-bar .seg { flex: 0 1 auto; width: auto; }
+.pk-bar select { flex: 0 1 210px; width: auto; min-width: 0; }
+.pk-grid { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; align-content: start; }
+.pk-grid .tile span { white-space: normal; }
+.pk-grid .tile small { display: block; font-size: 11px; opacity: .7; padding: 0 3px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pk-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 14px; border-top: 1.5px solid var(--line); }
+@media (max-width: 700px) { dialog.pick { width: 100vw; height: 100dvh; border-radius: 0; border-width: 0; box-shadow: none; } .pk-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 10px; } }
+.nosplash #splash { display: none; }
+dialog.setd { border: 1.5px solid var(--fg); background: var(--panel); color: var(--fg); border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; box-shadow: 6px 6px 0 var(--fg); }
+dialog.setd[open] { display: flex; flex-direction: column; }
+dialog.setd::backdrop { background: rgba(10,10,9,.55); }
+.set-body { padding: 12px 14px 16px; overflow: auto; display: grid; gap: 12px; min-height: 0; }
+.set-dir { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.set-dir code { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--panel); }
+@media (max-width: 520px) { dialog.setd { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; border-width: 0; box-shadow: none; } }
 dialog.adv { border: 1.5px solid var(--fg); background: var(--panel); color: var(--fg); border-radius: 18px; padding: 0; width: min(1180px, calc(100vw - 24px)); height: min(calc(100dvh - 24px), 860px); max-height: none; overflow: hidden; box-shadow: 0 8px 0 var(--sh), 0 20px 60px rgba(0,0,0,.45); }
 dialog.adv[open] { display: flex; flex-direction: column; }
 dialog.adv::backdrop { background: rgba(10,10,9,.55); }
@@ -522,6 +544,7 @@ dialog.pop:not([open]) { display: none; }
       <button class="btn surprise" id="surprise" type="button" title="Random style, colours and finish (press S)"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/><circle cx="13" cy="7" r="1.5" fill="currentColor"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/><circle cx="7" cy="13" r="1.5" fill="currentColor"/><circle cx="13" cy="13" r="1.5" fill="currentColor"/></svg><span class="sp-l">Surprise me</span></button>
       <button class="btn" id="presets-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Presets, favourites and collections"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="pb-l">Presets</span></button>
       <button class="btn" id="focus-btn" type="button" aria-pressed="false" title="Hide the side panels (F)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="pb-l">Focus</span></button>
+      <button class="btn" id="set-btn" type="button" aria-haspopup="dialog" title="Settings and preferences"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span class="pb-l">Settings</span></button>
       <button class="btn" id="help-btn" type="button" aria-haspopup="dialog" title="Open the user manual"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8M12 17h.01"/></svg><span class="pb-l">Help</span></button>
       <i class="dots" aria-hidden="true"></i>
       <p class="tagline">Audio-reactive and MIDI visualizers. Live preview, recorded or rendered frame by frame.</p>
@@ -649,6 +672,7 @@ dialog.pop:not([open]) { display: none; }
         <div class="seg" id="seg-sort" role="radiogroup" aria-label="Sort styles"></div>
         <div class="inline"><select id="style-view" aria-label="Show styles from"></select><button class="btn" id="sc-manage" type="button" aria-expanded="false">Collections</button></div>
         <input type="search" id="style-search" placeholder="Search styles (e.g. rain, vintage, fire)" aria-label="Search styles">
+        <button class="btn" id="pick-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg> Browse all styles</button>
         </div>
         <div class="pm" id="sc-tools" hidden>
           <div class="inline"><input type="text" id="sc-name" maxlength="30" placeholder="Collection name" aria-label="Collection name"><button class="btn" id="sc-create" type="button">Create</button></div>
@@ -731,7 +755,6 @@ dialog.pop:not([open]) { display: none; }
         <h2>Tuning</h2>
         <div class="row"><label for="gain">Sensitivity <output id="o-gain">0 dB</output></label><input type="range" id="gain" min="-12" max="18" step="1" value="0"></div>
         <div class="row"><label for="smooth">Smoothing <output id="o-smooth">50%</output></label><input type="range" id="smooth" min="0" max="100" step="1" value="50"></div>
-        <label class="chk" id="tag-row" hidden><input type="checkbox" id="tag-on"> Play the presspray audio tag on launch</label>
         <div class="row"><label id="l-quality">Preview quality</label><div class="seg" id="seg-quality" role="radiogroup" aria-labelledby="l-quality"></div><p class="hint" id="quality-hint">Auto lowers the preview size if your computer struggles. Recording and rendering always use full quality. This is a device setting and is not saved in presets.</p></div>
       </section>
       <section class="card" data-tab="export">
@@ -757,7 +780,7 @@ dialog.pop:not([open]) { display: none; }
           <span class="lbl">Render offline (MP4)</span>
           <div class="seg" id="seg-res" role="radiogroup" aria-label="Resolution"></div>
           <div class="seg" id="seg-fps" role="radiogroup" aria-label="Frame rate"></div>
-          <div class="btn-row"><button class="btn primary" id="render" disabled>Render MP4</button><button class="btn" id="render-cancel" hidden>Cancel</button></div>
+          <div class="btn-row"><button class="btn primary" id="render" disabled>Quick export</button><button class="btn" id="render-cancel" hidden>Cancel</button></div>
           <div class="prog-wrap" id="prog-wrap" hidden><div class="progress" id="progress"><i id="progress-bar"></i></div><b id="progress-pct">0%</b></div>
           <p class="hint" id="offline-hint"></p>
         </div>
@@ -807,6 +830,39 @@ dialog.pop:not([open]) { display: none; }
         </div>
       </section>
 </dialog>
+<dialog class="pick" id="pk-dlg" aria-labelledby="pk-title">
+  <div class="help-hd"><b id="pk-title">Choose a style</b><span class="hint" id="pk-count"></span><span class="help-acts"><button class="btn" id="pk-close" type="button">Close</button></span></div>
+  <div class="pk-bar">
+    <input type="search" id="pk-search" placeholder="Search styles (e.g. rain, vintage, fire)" aria-label="Search styles" autocomplete="off">
+    <div class="seg" id="seg-pk-family" role="radiogroup" aria-label="Visualizer type"></div>
+    <select id="pk-view" aria-label="Show styles from"></select>
+    <div class="seg" id="seg-pk-sort" role="radiogroup" aria-label="Sort styles"></div>
+    <div class="seg" id="seg-pk-tag" role="radiogroup" aria-label="Filter styles" hidden></div>
+  </div>
+  <div class="pk-grid" id="pk-grid" role="radiogroup" aria-label="Visual style"></div>
+  <div class="pk-foot"><span class="hint" id="pk-info"></span><span class="hint">Click a style to use it. Esc closes.</span></div>
+</dialog>
+<dialog class="setd" id="set-dlg" aria-labelledby="set-title">
+  <div class="help-hd"><b id="set-title">Settings</b><span class="help-acts"><button class="btn" id="set-close" type="button">Close</button></span></div>
+  <div class="set-body">
+    <section class="adv-sec"><h3>General</h3>
+      <div class="row"><span class="lbl" id="l-theme">Theme</span><div class="seg" id="seg-theme" role="radiogroup" aria-labelledby="l-theme"></div></div>
+      <label class="chk"><input type="checkbox" id="set-splash"><span>Show the splash screen when the app starts</span></label>
+      <label class="chk" id="tag-row" hidden><input type="checkbox" id="tag-on"> Play the presspray audio tag on launch</label>
+    </section>
+    <section class="adv-sec"><h3>Exporting</h3>
+      <div class="row"><label for="set-pat">Automatic file name</label><input type="text" id="set-pat" maxlength="80" autocomplete="off" spellcheck="false"><p class="hint">Used when no file name is set in Advanced export. You can use {song}, {style}, {date} and {time}. Preview: <b id="set-pat-ex"></b></p></div>
+      <div class="row" id="set-dir-row" hidden><span class="lbl">Save exports to</span><div class="set-dir"><code id="set-dir">Ask every time</code><button class="btn sm" id="set-dir-pick" type="button">Choose folder…</button><button class="btn sm" id="set-dir-clear" type="button">Ask every time</button></div><p class="hint">The Save box opens in this folder. You can still pick another place each time.</p></div>
+      <label class="chk"><input type="checkbox" id="set-toast"><span>Show the finished-export card with the file name and path</span></label>
+      <div class="btn-row"><button class="btn" id="set-xreset" type="button">Reset export options</button></div>
+      <p class="hint">Video quality, audio options, fades and frame size are remembered automatically from the Export tab and Advanced export. Reset puts them back to the defaults.</p>
+    </section>
+    <section class="adv-sec"><h3>Reset</h3>
+      <div class="btn-row"><button class="btn" id="set-reset" type="button">Reset app settings</button></div>
+      <p class="hint" id="set-reset-h">Puts theme, splash, sound and export preferences back to normal. Your presets, favourites and collections are kept.</p>
+    </section>
+  </div>
+</dialog>
 <dialog class="adv" id="adv-dlg" aria-labelledby="adv-title">
   <div class="help-hd"><b id="adv-title">Advanced export</b><span class="help-acts"><button class="btn" id="adv-close" type="button">Close</button></span></div>
   <div class="adv-body">
@@ -844,11 +900,11 @@ dialog.pop:not([open]) { display: none; }
         <div class="row"><label for="xo-name">File name</label><input type="text" id="xo-name" placeholder="Automatic (tonepuppet and the date)" maxlength="80" autocomplete="off"></div>
         <p class="adv-sub">Estimates</p>
         <dl class="adv-est" id="adv-est"></dl>
-        <p class="hint">Size and frame rate are set on the Export tab. Region and fades apply to Record and Render MP4. Video quality, audio options and estimates apply to Render MP4 in the desktop app.</p>
+        <p class="hint">Size and frame rate are set on the Export tab. Region and fades apply to Record and Quick export. Video quality, audio options and estimates apply to Quick export in the desktop app.</p>
       </section>
     </div>
   </div>
-  <div class="adv-foot"><span class="hint" id="adv-foot-sum"></span><span class="help-acts"><button class="btn" id="adv-rec" type="button">Record</button><button class="btn primary" id="adv-render" type="button">Render MP4</button></span></div>
+  <div class="adv-foot"><span class="hint" id="adv-foot-sum"></span><span class="help-acts"><button class="btn" id="adv-rec" type="button">Record</button><button class="btn primary" id="adv-render" type="button">Quick export</button></span></div>
 </dialog>
 <div class="xchip" id="xchip" hidden role="status" aria-live="polite"><div class="xc-top"><b>Rendering MP4</b><span id="xc-pct">0%</span></div><div class="progress"><i id="xc-bar"></i></div><div class="xc-sub" id="xc-sub"></div><button class="btn sm" id="xc-cancel" type="button">Cancel</button></div>
 <div class="xtoast" id="xtoast" hidden role="status" aria-live="polite"><div class="xt-top"><b id="xt-title">Export finished</b><button class="xt-x" id="xt-close" type="button" aria-label="Dismiss">×</button></div><div class="xt-name" id="xt-name"></div><div class="xt-path" id="xt-path"></div><div class="btn-row" id="xt-acts"></div></div>
@@ -1177,6 +1233,13 @@ function __tpBoot() {
   /* bump step sequencer (Pattern mode): LED grid, one channel, three states per step: 0 off, 1 hit, 2 accent */
   let secPaint = () => {}, secHead = () => {}, xrPaint = () => {}, xrHead = () => {}, xrMirror = () => {};
   /* ---------- export region and fades ---------- */
+  const PREF = { toast: true, dir: '', pat: 'tonepuppet-{date}-{time}' };
+  const xClean = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim();
+  function autoName(pat) {
+    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const out = xClean(String(pat || PREF.pat || 'tonepuppet-{date}-{time}').replace(/\{song\}/g, S.title || 'song').replace(/\{style\}/g, S.look || 'style').replace(/\{date\}/g, d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate())).replace(/\{time\}/g, z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds()))).slice(0, 80);
+    return out || 'tonepuppet';
+  }
   const XO = { q: 'high', abr: 192, mute: false, norm: false, name: '' };
   const XQ = { draft: { l: 'Draft', crf: 26, bpp: 0.035 }, std: { l: 'Standard', crf: 21, bpp: 0.06 }, high: { l: 'High', crf: 18, bpp: 0.09 }, best: { l: 'Best', crf: 15, bpp: 0.14 } };
   const xName = () => String(XO.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\.(mp4|webm)$/i, '').trim().slice(0, 80);
@@ -1410,9 +1473,9 @@ function __tpBoot() {
   async function saveRecording() {
     if (!recBlob) return;
     const ext = /mp4/.test(recBlob.type) ? 'mp4' : 'webm';
-    const name = (xName() || 'tonepuppet-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')) + '.' + ext;
+    const name = (xName() || autoName()) + '.' + ext;
     if (native && native.saveFile) {
-      const r = await native.saveFile(name, await recBlob.arrayBuffer());
+      const r = await native.saveFile(name, await recBlob.arrayBuffer(), PREF.dir);
       say(r && r.ok ? 'Saved to ' + r.path : r && r.cancelled ? 'Save cancelled.' : 'Could not save the file.', !(r && (r.ok || r.cancelled)));
       if (r && r.ok) exportToast('Recording saved', r.path);
       return;
@@ -1432,6 +1495,7 @@ function __tpBoot() {
   }
   function xShow(on) { $('prog-wrap').hidden = !on; $('xchip').hidden = !on; if (on) { $('xtoast').hidden = true; xProg(0, 'Preparing audio…'); } }
   function exportToast(title, filePath, fileName, note) {
+    if (!PREF.toast) return;
     $('xt-title').textContent = title; $('xt-name').textContent = fileName || baseName(filePath); $('xt-path').textContent = filePath || note || '';
     const acts = $('xt-acts'); acts.innerHTML = '';
     const add = (l, f, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm' + (primary ? ' primary' : ''); b.textContent = l; b.addEventListener('click', f); acts.appendChild(b); };
@@ -1468,7 +1532,7 @@ function __tpBoot() {
         if (pk > 0.0005) { const gn = Math.min(8, 0.891 / pk); for (const ch of chans) for (let k = 0; k < n; k++) ch[k] *= gn; }
       }
       const wav = XO.mute ? null : R.encodeWav(chans, sr);
-      const start = await native.startRender({ width: W, height: H, fps, duration: dur, crf: (XQ[XO.q] || XQ.high).crf, abr: XO.abr, mute: XO.mute, name: xName() }, wav);
+      const start = await native.startRender({ width: W, height: H, fps, duration: dur, crf: (XQ[XO.q] || XQ.high).crf, abr: XO.abr, mute: XO.mute, name: xName() || autoName(), dir: PREF.dir }, wav);
       if (!start.ok) { say(start.cancelled ? 'Render cancelled.' : start.error || 'Render could not start.', !start.cancelled); return; }
 
       const cv = document.createElement('canvas');
@@ -1547,6 +1611,7 @@ function __tpBoot() {
 
   /* ---- style gallery with live thumbnails ---- */
   const thumbs = {}, thumbDirty = new Set();
+  let pkOpen = false, pkFamily = 'audio';
   let thumbR = null, galleryFamily = '', galleryTag = 'all', styleQ = '', gallerySort = (() => { try { const v = localStorage.getItem('tonepuppet.sort'); return v === 'az' || v === 'za' ? v : 'default'; } catch (e) { return 'default'; } })();
   function thumbCanvas(id) {
     let c = thumbs[id];
@@ -1587,11 +1652,11 @@ function __tpBoot() {
   }
   function processThumbs() {
     if (!thumbDirty.size || recorder || rendering) return;
-    const want = S.family === 'midi' ? 'midi' : 'audio', t0 = performance.now(), playing = P.playing;
+    const want = pkOpen ? pkFamily : S.family === 'midi' ? 'midi' : 'audio', t0 = performance.now(), playing = P.playing && !pkOpen;
     thumbSigNow = thumbSig();
     const pick = () => {
       if (thumbDirty.has(S.look) && thumbs[S.look] && R.LOOKS[S.look] && R.LOOKS[S.look].kind === want) return S.look;
-      for (const tile of $('gallery').children) { const id = tile.dataset && tile.dataset.v; if (id && thumbDirty.has(id) && R.LOOKS[id] && R.LOOKS[id].kind === want && (!thumbIO || thumbSeen.has(id))) return id; }
+      for (const tile of (pkOpen ? $('pk-grid') : $('gallery')).children) { const id = tile.dataset && tile.dataset.v; if (id && thumbDirty.has(id) && R.LOOKS[id] && R.LOOKS[id].kind === want && (!thumbIO || thumbSeen.has(id))) return id; }
       return null;
     };
     let rendered = 0;
@@ -1772,7 +1837,7 @@ function __tpBoot() {
     // keep the family and look consistent with what is loaded
     if (S.family === 'midi' && !src.midi) { S.family = 'audio'; S.look = lastLook.audio; if (!palTouched && R.LOOKS[S.look].pal) S.palette = R.LOOKS[S.look].pal; markThumbsDirty(); }
     if (!R.LOOKS[S.look] || R.LOOKS[S.look].kind !== S.family) S.look = lastLook[S.family];
-    ['seg-family', 'seg-tag', 'seg-sort', 'seg-logosize', 'seg-aspect', 'seg-orient', 'seg-keys', 'seg-actors', 'seg-color', 'seg-hudsize', 'seg-hudalign', 'seg-bump-mode', 'seg-quality', 'seg-seq-bars', 'seg-seq-grid', 'seg-tone', 'seg-res', 'seg-fps', 'seg-fade-curve', 'seg-xq', 'seg-xabr', 'xp'].forEach(paintSeg);
+    ['seg-family', 'seg-tag', 'seg-sort', 'seg-logosize', 'seg-aspect', 'seg-orient', 'seg-keys', 'seg-actors', 'seg-color', 'seg-hudsize', 'seg-hudalign', 'seg-bump-mode', 'seg-quality', 'seg-seq-bars', 'seg-seq-grid', 'seg-tone', 'seg-res', 'seg-fps', 'seg-fade-curve', 'seg-xq', 'seg-xabr', 'seg-theme', 'seg-pk-family', 'seg-pk-sort', 'seg-pk-tag', 'xp'].forEach(paintSeg);
     { const x = XPRESETS.find((q) => q.v === xpCurrent()), d = EXPORT[S.aspect][exportRes]; $('xp-hint').textContent = (x ? x.tip + ' ' : 'Custom size. ') + d[0] + '×' + d[1] + ' at ' + exportFps + ' fps.'; placeSafe(); }
     $('seg-family').querySelectorAll('button').forEach((b) => { if (b.dataset.v === 'midi') b.disabled = !src.midi; });
     $('seg-tag').hidden = S.family !== 'midi';
@@ -2510,6 +2575,112 @@ function __tpBoot() {
   window.__sec = { addAt, snapT, nudge, zoomAt, get view() { return [vs, viewLen()]; }, get secs() { return S.bumpSecs; }, paint };
   paint();
 })();
+/* style picker: a wide modal with big previews, search, filters, favourites and collections */
+(function () {
+  const dlg = $('pk-dlg'); if (!dlg) return;
+  const grid = $('pk-grid'), inp = $('pk-search'), rank = { scene: 0, plain: 1, glow: 2 };
+  const pk = { q: '', family: 'audio', tag: 'all', view: 'all', sort: gallerySort };
+  const cmp = (a, b) => pk.sort === 'default' ? (pk.family === 'midi' ? (rank[R.LOOKS[a].tag] ?? 2) - (rank[R.LOOKS[b].tag] ?? 2) : 0) : (pk.sort === 'az' ? 1 : -1) * R.LOOKS[a].name.localeCompare(R.LOOKS[b].name, undefined, { sensitivity: 'base', numeric: true });
+  function items() {
+    const favs = sFavs(), cols = sCols();
+    return R.LOOK_ORDER.filter((id) => { const L = R.LOOKS[id];
+      if (L.kind !== pk.family) return false;
+      if (!pk.q && pk.view === 'all' && pk.family === 'midi' && pk.tag !== 'all' && L.tag !== pk.tag) return false;
+      if (pk.view !== 'all' && !(pk.view === 'fav' ? favs : (cols[pk.view] || [])).includes(id)) return false;
+      return !pk.q || (L.name + ' ' + id + ' ' + (L.desc || '')).toLowerCase().includes(pk.q);
+    }).sort(cmp);
+  }
+  function views() {
+    const sel = $('pk-view'), favs = sFavs(), cols = sCols(), cnt = (a) => a.filter((id) => R.LOOKS[id] && R.LOOKS[id].kind === pk.family).length;
+    if (pk.view !== 'all' && pk.view !== 'fav' && !cols[pk.view]) pk.view = 'all';
+    sel.innerHTML = '';
+    const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+    add('all', 'All styles'); add('fav', '\u2605 Favourites (' + cnt(favs) + ')'); Object.keys(cols).forEach((n) => add('c:' + n, n + ' (' + cnt(cols[n]) + ')'));
+    sel.value = pk.view === 'all' || pk.view === 'fav' ? pk.view : 'c:' + pk.view;
+  }
+  function marks() {
+    const favs = sFavs();
+    grid.querySelectorAll('.tile').forEach((t) => { const id = t.dataset.v, f = t.querySelector('.sf'), on = favs.includes(id); t.setAttribute('aria-checked', String(id === S.look && R.LOOKS[id].kind === S.family)); if (f) { f.classList.toggle('on', on); f.textContent = on ? '\u2605' : '\u2606'; f.setAttribute('aria-label', (on ? 'Remove ' : 'Add ') + R.LOOKS[id].name + (on ? ' from favourites' : ' to favourites')); } });
+  }
+  function build() {
+    const list = items(); grid.innerHTML = '';
+    list.forEach((id) => {
+      const L = R.LOOKS[id], b = document.createElement('button');
+      b.type = 'button'; b.className = 'tile'; b.setAttribute('role', 'radio'); b.dataset.v = id;
+      const tc = thumbCanvas(id); tc._id = id; b.appendChild(tc); if (thumbIO) thumbIO.observe(tc);
+      const sp = document.createElement('span'); sp.textContent = L.name; b.appendChild(sp);
+      if (L.desc) { const sm = document.createElement('small'); sm.textContent = L.desc; b.appendChild(sm); }
+      b.addEventListener('click', () => choose(id));
+      b.addEventListener('mouseenter', () => { $('pk-info').textContent = L.name + (L.desc ? ': ' + L.desc : ''); });
+      b.addEventListener('focus', () => { $('pk-info').textContent = L.name + (L.desc ? ': ' + L.desc : ''); });
+      const tb = document.createElement('div'); tb.className = 'tb';
+      const i = document.createElement('i'); i.className = 'sf'; i.tabIndex = 0; i.setAttribute('role', 'button'); i.title = 'Favourite';
+      const go = (e) => { e.preventDefault(); e.stopPropagation(); const a = sFavs(), k = a.indexOf(id); if (k >= 0) a.splice(k, 1); else a.push(id); lsSet(SFAV, a); views(); if (pk.view === 'fav') build(); else marks(); };
+      i.addEventListener('click', go); i.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+      tb.appendChild(i); b.appendChild(tb); grid.appendChild(b);
+    });
+    if (!list.length) { const p = document.createElement('p'); p.className = 'hint'; p.style.gridColumn = '1 / -1'; p.textContent = pk.q ? 'No styles match "' + pk.q + '".' : pk.view === 'fav' ? 'No favourite styles here yet. Tap the star on a style.' : pk.view !== 'all' ? 'Nothing in this collection for this type yet.' : 'No styles here.'; grid.appendChild(p); }
+    $('pk-count').textContent = list.length + (list.length === 1 ? ' style' : ' styles');
+    pkFamily = pk.family; $('seg-pk-tag').hidden = pk.family !== 'midi'; grid.scrollTop = 0; marks();
+  }
+  function choose(id) {
+    const L = R.LOOKS[id]; if (!L) return;
+    if (L.kind === 'midi' && !src.midi) { lastLook.midi = id; $('pk-info').textContent = L.name + ' is saved. It will be used as soon as you load a MIDI file.'; return; }
+    setLook(id); dlg.close();
+  }
+  makeSeg('seg-pk-family', [{ v: 'audio', l: 'Audio-reactive' }, { v: 'midi', l: 'MIDI notes' }], () => pk.family, (v) => { pk.family = v; build(); views(); });
+  makeSeg('seg-pk-sort', [{ v: 'default', l: 'Default' }, { v: 'az', l: 'A to Z' }, { v: 'za', l: 'Z to A' }], () => pk.sort, (v) => { pk.sort = v; build(); });
+  makeSeg('seg-pk-tag', [{ v: 'all', l: 'All' }, { v: 'scene', l: 'Scenes' }, { v: 'plain', l: 'Plain' }, { v: 'glow', l: 'Glow' }], () => pk.tag, (v) => { pk.tag = v; build(); });
+  $('pk-view').addEventListener('change', () => { const v = $('pk-view').value; pk.view = v.startsWith('c:') ? v.slice(2) : v; build(); });
+  inp.addEventListener('input', () => { pk.q = inp.value.trim().toLowerCase(); build(); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const t = grid.querySelector('.tile'); if (t) choose(t.dataset.v); } });
+  $('pick-open').addEventListener('click', () => {
+    pk.family = S.family; pk.q = ''; inp.value = ''; pk.tag = 'all'; pk.view = 'all'; pk.sort = gallerySort; pkOpen = true;
+    ['seg-pk-family', 'seg-pk-sort', 'seg-pk-tag'].forEach(paintSeg); $('pk-info').textContent = '';
+    views(); build(); dlg.showModal(); inp.focus();
+  });
+  $('pk-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { pkOpen = false; galleryFamily = ''; syncControls(); });
+  window.__pk = { pk, build, items, choose };
+})();
+/* settings dialog: general preferences and export defaults */
+(function () {
+  const dlg = $('set-dlg'); if (!dlg) return;
+  const KEY = 'tonepuppet.prefs.v1', sv = store.get(KEY, {});
+  if (typeof sv.toast === 'boolean') PREF.toast = sv.toast; if (typeof sv.dir === 'string') PREF.dir = sv.dir; if (typeof sv.pat === 'string' && sv.pat.trim()) PREF.pat = sv.pat.slice(0, 80);
+  const save = () => store.set(KEY, PREF);
+  const root = document.documentElement;
+  const theme = () => { let t = null; try { t = localStorage.getItem('tonepuppet.theme'); } catch (e) { /* ignore */ } return t === 'light' || t === 'dark' ? t : 'system'; };
+  makeSeg('seg-theme', [{ v: 'system', l: 'System' }, { v: 'light', l: 'Light' }, { v: 'dark', l: 'Dark' }], theme, (v) => {
+    try { if (v === 'system') localStorage.removeItem('tonepuppet.theme'); else localStorage.setItem('tonepuppet.theme', v); } catch (e) { /* ignore */ }
+    if (v === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', v);
+  });
+  const splashOn = () => { try { return localStorage.getItem('tonepuppet.splash') !== '0'; } catch (e) { return true; } };
+  const ex = () => { $('set-pat-ex').textContent = autoName($('set-pat').value) + '.mp4'; };
+  const dirShow = () => { $('set-dir').textContent = PREF.dir || 'Ask every time'; $('set-dir-clear').disabled = !PREF.dir; };
+  function fill() {
+    paintSeg('seg-theme'); $('set-splash').checked = splashOn(); $('set-toast').checked = PREF.toast; $('set-pat').value = PREF.pat; ex();
+    $('set-dir-row').hidden = !(native && native.pickFolder); dirShow();
+    $('set-reset').textContent = 'Reset app settings'; $('set-reset')._arm = false;
+  }
+  $('set-btn').addEventListener('click', () => { fill(); dlg.showModal(); });
+  $('set-close').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  $('set-splash').addEventListener('change', (e) => { try { localStorage.setItem('tonepuppet.splash', e.target.checked ? '1' : '0'); } catch (x) { /* ignore */ } });
+  $('set-toast').addEventListener('change', (e) => { PREF.toast = e.target.checked; save(); });
+  $('set-pat').addEventListener('input', (e) => { PREF.pat = e.target.value.trim() ? e.target.value.slice(0, 80) : 'tonepuppet-{date}-{time}'; save(); ex(); });
+  $('set-dir-pick').addEventListener('click', async () => { try { const r = await native.pickFolder(PREF.dir); if (r && r.ok && r.path) { PREF.dir = r.path; save(); dirShow(); } } catch (e) { /* ignore */ } });
+  $('set-dir-clear').addEventListener('click', () => { PREF.dir = ''; save(); dirShow(); });
+  $('set-xreset').addEventListener('click', () => { if (window.__xr && window.__xr.reset) window.__xr.reset(); say('Export options reset.'); $('set-xreset').textContent = 'Done'; setTimeout(() => { $('set-xreset').textContent = 'Reset export options'; }, 1500); });
+  $('set-reset').addEventListener('click', () => {
+    const b = $('set-reset');
+    if (!b._arm) { b._arm = true; b.textContent = 'Click again to reset'; setTimeout(() => { b._arm = false; b.textContent = 'Reset app settings'; }, 4000); return; }
+    ['tonepuppet.theme', 'tonepuppet.splash', 'tonepuppet.tagsound', 'tonepuppet.prefs.v1', 'tonepuppet.xout.v1', 'tonepuppet.xport.v1', 'tonepuppet.quality', 'tonepuppet.sort', 'tonepuppet.railw', 'tonepuppet.lrailw', 'tonepuppet.secsnap', 'tonepuppet.seqlat', 'tonepuppet.fold.v1', 'tonepuppet.tab.v2'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+    location.reload();
+  });
+  window.__set = { PREF, autoName, fill };
+})();
 /* export region editor and fade controls (lives in the Advanced export screen) */
 (function () {
   const on = $('xr-on'), cv = $('xr-wave'), wrap = $('xr-wrap'), head = $('xr-head'), ia = $('xr-a'), ib = $('xr-b'), snap = $('xr-snap'), lenEl = $('xr-len'), dlg = $('adv-dlg'), pan = $('xr-pan'), pv = $('adv-prev');
@@ -2649,7 +2820,8 @@ function __tpBoot() {
   };
   xrMirror = () => { if (!dlg.open || !buffer) return; if (pv.width !== view.width || pv.height !== view.height) { pv.width = view.width; pv.height = view.height; } pv.getContext('2d').drawImage(view, 0, 0); };
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(wrap);
-  window.__xr = { XP, fadeAt, xRegion, paint, summary };
+  const resetOut = () => { Object.assign(XO, { q: 'high', abr: 192, mute: false, norm: false, name: '' }); XP.fi = 0; XP.fo = 0; XP.curve = 'smooth'; XP.black = false; saveO(); save(); $('xo-mute').checked = false; $('xo-norm').checked = false; $('xo-name').value = ''; ['seg-xq', 'seg-xabr', 'seg-fade-curve'].forEach(paintSeg); paint(); };
+  window.__xr = { reset: resetOut, XP, fadeAt, xRegion, paint, summary };
   paint();
 })();
 window.__resonance = { exportToast, get renderer() { return renderer; }, quality: { get level() { return qLevel; }, get mode() { return qMode; }, govern: qGovern, set: setQMode }, bench, seqTapAt, setRec, S, src, get duration() { return duration; }, play, pause, seek, now, loadDemo, setLook, setAspect, syncControls, markThumbsDirty, applyPreset, snapshot };
