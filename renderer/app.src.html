@@ -1142,6 +1142,7 @@ function __tpBoot() {
   }
   function seek(t) {
     const was = P.playing;
+    if (XP.run && XP.run.kind === 'preview') XP.run.sig = '';
     stopNode();
     P.playing = false;
     P.pos = Math.max(0, Math.min(duration, t));
@@ -1169,15 +1170,26 @@ function __tpBoot() {
   const xCurve = (x) => { x = Math.max(0, Math.min(1, x)); return XP.curve === 'linear' ? x : 0.5 - 0.5 * Math.cos(Math.PI * x); };
   /* gain 0..1 at `rel` seconds into an export of length `len` */
   function fadeAt(rel, len) { const f = xFades(len); let g = 1; if (f.fi > 0 && rel < f.fi) g *= xCurve(rel / f.fi); if (f.fo > 0 && rel > len - f.fo) g *= xCurve((len - rel) / f.fo); return g; }
-  function xSchedule() {
+  /* schedule the audio ramps; `rel0` = seconds already played inside the region, so it can be re-run mid-preview */
+  function xSchedule(rel0 = 0) {
     if (!actx || !fadeGain) return;
     const rg = xRegion(), len = rg.b - rg.a, f = xFades(len), t0 = actx.currentTime, g = fadeGain.gain;
+    rel0 = Math.max(0, Math.min(len, rel0));
     try {
-      g.cancelScheduledValues(0); g.setValueAtTime(f.fi > 0 ? 0 : 1, t0);
-      const curve = (up) => Float32Array.from({ length: 64 }, (_, i) => xCurve(up ? i / 63 : 1 - i / 63));
-      if (f.fi > 0) g.setValueCurveAtTime(curve(true), t0, f.fi);
-      if (f.fo > 0) g.setValueCurveAtTime(curve(false), t0 + len - f.fo, f.fo);
+      g.cancelScheduledValues(0); g.setValueAtTime(fadeAt(rel0, len), t0);
+      const seg = (r0, r1) => { r0 = Math.max(r0, rel0); if (r1 - r0 < 0.01) return; g.setValueCurveAtTime(Float32Array.from({ length: 64 }, (_, i) => fadeAt(r0 + (r1 - r0) * i / 63, len)), t0 + (r0 - rel0), r1 - r0); };
+      if (f.fi > 0) seg(0, f.fi);
+      if (f.fo > 0) seg(len - f.fo, len);
     } catch (e) { /* the picture still fades if the audio ramp is refused */ }
+  }
+  /* a running preview follows edits to the region or fades (and seeks) while it plays */
+  const xSig = () => [XP.on, XP.a, XP.b, XP.fi, XP.fo, XP.curve].join('|');
+  function xResync(t) {
+    const run = XP.run; if (!run || run.kind !== 'preview' || run.sig === xSig()) return;
+    run.sig = xSig(); const rg = xRegion(); run.a = rg.a; run.b = rg.b;
+    if (t < rg.a) { seek(rg.a); t = rg.a; }
+    if (t >= rg.b) { xEnd(); return; }
+    xSchedule(t - rg.a);
   }
   function xClear() { XP.run = null; if (actx && fadeGain) { try { fadeGain.gain.cancelScheduledValues(0); fadeGain.gain.setValueAtTime(1, actx.currentTime); } catch (e) { /* ignore */ } } try { xrPaint(); } catch (e) { /* ignore */ } }
   function xEnd() { const run = XP.run; if (!run) return; if (recorder && recorder.state === 'recording') stopRecording(); pause(); P.pos = run.b; xClear(); }
@@ -1186,7 +1198,7 @@ function __tpBoot() {
     const al = 1 - fadeAt(t - XP.run.a, XP.run.b - XP.run.a);
     if (al > 0.002) { ctx.save(); ctx.globalAlpha = Math.min(1, al); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, view.width, view.height); ctx.restore(); }
   }
-  function xPreview() { if (!buffer) return; if (XP.run) { pause(); xClear(); refreshTransport(); return; } const rg = xRegion(); seek(rg.a); XP.run = { kind: 'preview', a: rg.a, b: rg.b }; play(); xSchedule(); xrPaint(); }
+  function xPreview() { if (!buffer) return; if (XP.run) { pause(); xClear(); refreshTransport(); return; } const rg = xRegion(); seek(rg.a); XP.run = { kind: 'preview', a: rg.a, b: rg.b, sig: xSig() }; play(); xSchedule(); xrPaint(); }
   let seqHead = -1;
   function seqLen() { return Math.min(64, S.bumpBars * 4 * S.bumpGrid); }
   function seqSet(i, v) { const a = S.bumpPat.padEnd(64, '0').split(''); a[i] = String(v); S.bumpPat = a.join(''); }
@@ -2024,6 +2036,7 @@ function __tpBoot() {
     const dt = Math.min(0.1, Math.max(0.001, (ts - last) / 1000));
     last = ts;
     const t = buffer ? now() : 0;
+    if (XP.run) xResync(t);
     if (XP.run && P.playing && t >= XP.run.b - 0.001) xEnd();
     else if (XP.run && XP.run.kind === 'preview' && !P.playing) xClear();
     if (P.playing && t >= duration - 0.001) { if (loopOn && !recorder && !rendering) seek(0); else onEnd(); }
