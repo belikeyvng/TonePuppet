@@ -250,6 +250,13 @@ figure.small img{max-width:520px;margin:0 auto}figure.small figcaption{text-alig
 <li><b>Fade in</b> and <b>Fade out</b> set how long the sound takes to come up and to die away, from 0 to 10 s in and 0 to 15 s out. The red lines on the waveform show the shape. Choose <b>Smooth fade</b> or <b>Straight fade</b> for how it falls.</li>
 <li><b>Fade the picture to black too</b> darkens the video with the sound, so the ending fades out completely.</li>
 </ul>
+<p>The <b>Output</b> card sets how Render MP4 is encoded in the desktop app:</p>
+<ul>
+<li><b>Video quality:</b> Draft, Standard, High or Best. Higher quality makes a larger file and takes longer. High is the default.</li>
+<li><b>Audio:</b> turn on <b>No audio</b> for a silent video, <b>Normalise the volume</b> to bring the loudest peak to -1 dB (applied after the fades), and pick an audio quality of 128 to 320 kbps.</li>
+<li><b>File name:</b> type a name to pre-fill the Save box (Render) or name the download (Record). Leave it empty for the automatic name.</li>
+<li><b>Estimates:</b> the length, an approximate file size, and the render time. The time appears after your first render, when the app knows how fast your computer is.</li>
+</ul>
 <h3>Render MP4 (desktop app)</h3>
 <p>In the desktop app choose <b>720p</b> or <b>1080p</b> and <b>30</b> or <b>60 fps</b>, then press <b>Render MP4</b>. The app steps through the song one frame at a time and encodes it with FFmpeg, so it never drops frames whatever the speed of your computer. A progress bar shows the render and <b>Cancel</b> stops it. In a browser this card tells you the feature lives in the desktop app.</p>
 <p>While it renders, a small progress card stays in the corner of every tab, with the percentage, the time left and a <b>Cancel</b> button, so you can look around the app while you wait. The progress bar on the Export tab shows the percentage too. When the video is saved, a card shows the <b>file name and full path</b> with <b>Show in folder</b>, <b>Open</b> and <b>Copy path</b>. Live recordings show the same card (in the browser it says the file went to your downloads folder).</p>

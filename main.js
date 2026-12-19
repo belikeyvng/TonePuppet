@@ -54,21 +54,24 @@ ipcMain.handle('file:save', async (_e, name, data) => {
 ipcMain.handle('render:start', async (_e, opts, wav) => {
   if (job) cleanup();
   const r = await dialog.showSaveDialog(win, {
-    defaultPath: 'resonance-' + new Date().toISOString().slice(0, 10) + '.mp4',
+    defaultPath: (String(opts.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 80) || 'resonance-' + new Date().toISOString().slice(0, 10)) + '.mp4',
     filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
   });
   if (r.canceled || !r.filePath) return { ok: false, cancelled: true };
 
+  const mute = !!opts.mute || !wav;
   const wavPath = path.join(os.tmpdir(), 'resonance-' + process.pid + '-' + Date.now() + '.wav');
-  fs.writeFileSync(wavPath, Buffer.from(wav));
+  if (!mute) fs.writeFileSync(wavPath, Buffer.from(wav));
   const fps = String(opts.fps);
+  const crf = String(Math.max(10, Math.min(30, Math.round(+opts.crf) || 18)));
+  const abr = ([128, 192, 256, 320].includes(+opts.abr) ? +opts.abr : 192) + 'k';
   const args = [
     '-y', '-hide_banner', '-loglevel', 'error',
     '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', 'pipe:0',
-    '-i', wavPath,
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', fps,
-    '-c:a', 'aac', '-b:a', '192k',
-    '-movflags', '+faststart', '-shortest',
+    ...(mute ? [] : ['-i', wavPath]),
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-pix_fmt', 'yuv420p', '-r', fps,
+    ...(mute ? ['-an'] : ['-c:a', 'aac', '-b:a', abr, '-shortest']),
+    '-movflags', '+faststart',
     r.filePath,
   ];
   const proc = spawn(ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
