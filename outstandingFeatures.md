@@ -9,3 +9,4 @@
 9. export manual should be a pdf but keep the same style as that in the web file
 10. Add my audio tag - press pray on splash screen app launch
 11. Follow the developer - add my links and my music to the app 
+12. Add a settings page or popup for general app preferences and quality of life stuff like default export settings, location, blah blah and allat
