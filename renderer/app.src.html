@@ -388,6 +388,11 @@ dialog.adv::backdrop { background: rgba(10,10,9,.55); }
 .adv-prevbox canvas { display: block; width: 100%; height: auto; max-height: 46dvh; object-fit: contain; }
 .adv-time { font: 700 13px/1 var(--mono, ui-monospace, monospace); margin-left: auto; }
 .adv-sec { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; background: var(--panel-2); }
+.adv-auto { display: grid; gap: 8px; }
+.adv-auto-res { display: grid; gap: 6px; }
+.adv-auto-res .ar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 13px; }
+.adv-auto-res .ar.best { border-color: var(--red); box-shadow: 0 0 0 1.5px var(--red); }
+.adv-auto-res .ar small { display: block; opacity: .7; font-size: 11px; }
 .adv-sub { margin: 4px 0 0; font-size: 12px; letter-spacing: .04em; opacity: .75; }
 .adv-est { margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; }
 .adv-est dt { opacity: .7; }
@@ -395,7 +400,19 @@ dialog.adv::backdrop { background: rgba(10,10,9,.55); }
 .adv-sec h3 { margin: 0; font-family: var(--font-display); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
 .adv-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-top: 1.5px solid var(--fg); }
 .adv-foot .hint { margin: 0; min-width: 0; flex: 1; }
-@media (max-width: 820px) { .adv-body { grid-template-columns: minmax(0, 1fr); } dialog.adv { width: 100vw; height: 100dvh; border-radius: 0; border-width: 0; } .adv-prevbox canvas { max-height: 34dvh; } }
+@media (max-width: 820px) {
+  .adv-body { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .adv-main, .adv-side { display: contents; }
+  dialog.adv { width: 100vw; height: 100dvh; border-radius: 0; border-width: 0; }
+  /* the preview stays put while the rest scrolls underneath */
+  .adv-sticky { position: sticky; top: -14px; z-index: 5; display: grid; gap: 8px; background: var(--panel); padding: 14px 0 8px; margin-top: -14px; box-shadow: 0 6px 8px -6px rgba(0,0,0,.35); }
+  .adv-prevbox canvas { max-height: 30dvh; }
+  .adv-sec h3 { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .adv-sec h3::after { content: "\25BE"; font-size: 12px; opacity: .7; }
+  .adv-sec.coll h3::after { content: "\25B8"; }
+  .adv-sec.coll { gap: 0; }
+  .adv-sec.coll > :not(h3) { display: none; }
+}
 #xr-pan { width: 100%; margin: -4px 0 4px; }
 .xr-times { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 4px 0 8px; } .xr-times label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); } .xr-times input { width: 100%; min-width: 0; }
 .prog-wrap { display: flex; align-items: center; gap: 10px; } .prog-wrap .progress { flex: 1; min-width: 0; } .prog-wrap b { font: 700 12px/1 var(--mono, ui-monospace, monospace); min-width: 3.4em; text-align: right; }
@@ -867,8 +884,10 @@ dialog.pop:not([open]) { display: none; }
   <div class="help-hd"><b id="adv-title">Advanced export</b><span class="help-acts"><button class="btn" id="adv-close" type="button">Close</button></span></div>
   <div class="adv-body">
     <div class="adv-main">
-      <div class="adv-prevbox"><canvas id="adv-prev" aria-label="Preview of the export"></canvas></div>
-      <div class="btn-row"><button class="btn primary" id="xr-prev" type="button" disabled>Preview export</button><span class="adv-time" id="xr-now">0:00.0</span></div>
+      <div class="adv-sticky">
+        <div class="adv-prevbox"><canvas id="adv-prev" aria-label="Preview of the export"></canvas></div>
+        <div class="btn-row"><button class="btn primary" id="xr-prev" type="button" disabled>Preview export</button><span class="adv-time" id="xr-now">0:00.0</span></div>
+      </div>
       <div class="wave" id="xr-wrap"><canvas id="xr-wave" aria-label="Song waveform with the export region"></canvas><i class="wave-head" id="xr-head"></i></div>
       <input type="range" id="xr-pan" min="0" max="0" value="0" aria-label="Scroll the waveform" hidden>
       <div class="btn-row wtools"><button class="btn sm" id="xr-out" type="button" aria-label="Zoom out" disabled>−</button><button class="btn sm" id="xr-in" type="button" aria-label="Zoom in">+</button><button class="btn sm" id="xr-fit" type="button" disabled>Fit song</button><span class="hint">Click to jump. Ctrl + scroll or pinch to zoom.</span></div>
@@ -900,11 +919,19 @@ dialog.pop:not([open]) { display: none; }
         <div class="row"><label for="xo-name">File name</label><input type="text" id="xo-name" placeholder="Automatic (tonepuppet and the date)" maxlength="80" autocomplete="off"></div>
         <p class="adv-sub">Estimates</p>
         <dl class="adv-est" id="adv-est"></dl>
-        <p class="hint">Size and frame rate are set on the Export tab. Region and fades apply to Record and Quick export. Video quality, audio options and estimates apply to Quick export in the desktop app.</p>
+        <p class="adv-sub">Auto quality</p>
+        <div class="adv-auto" id="xo-auto" hidden>
+          <div class="row"><span class="lbl" id="l-bud">Aim to finish within</span><div class="seg" id="seg-xbud" role="radiogroup" aria-labelledby="l-bud"></div></div>
+          <div class="btn-row"><button class="btn" id="xo-test" type="button">Test this computer</button></div>
+          <div class="adv-auto-res" id="xo-auto-res"></div>
+          <p class="hint" id="xo-auto-h">A short test (a few seconds) measures how fast this computer draws frames, then suggests the best size and frame rate for the time you choose.</p>
+        </div>
+        <p class="hint" id="xo-auto-na">Auto quality needs the desktop app.</p>
+        <p class="hint">Size and frame rate are set on the Export tab. Region and fades apply to Record and Export. Video quality, audio options and estimates apply to Export in the desktop app.</p>
       </section>
     </div>
   </div>
-  <div class="adv-foot"><span class="hint" id="adv-foot-sum"></span><span class="help-acts"><button class="btn" id="adv-rec" type="button">Record</button><button class="btn primary" id="adv-render" type="button">Quick export</button></span></div>
+  <div class="adv-foot"><span class="hint" id="adv-foot-sum"></span><span class="help-acts"><button class="btn" id="adv-rec" type="button">Record</button><button class="btn primary" id="adv-render" type="button">Export</button></span></div>
 </dialog>
 <div class="xchip" id="xchip" hidden role="status" aria-live="polite"><div class="xc-top"><b>Rendering MP4</b><span id="xc-pct">0%</span></div><div class="progress"><i id="xc-bar"></i></div><div class="xc-sub" id="xc-sub"></div><button class="btn sm" id="xc-cancel" type="button">Cancel</button></div>
 <div class="xtoast" id="xtoast" hidden role="status" aria-live="polite"><div class="xt-top"><b id="xt-title">Export finished</b><button class="xt-x" id="xt-close" type="button" aria-label="Dismiss">×</button></div><div class="xt-name" id="xt-name"></div><div class="xt-path" id="xt-path"></div><div class="btn-row" id="xt-acts"></div></div>
@@ -1240,7 +1267,7 @@ function __tpBoot() {
     const out = xClean(String(pat || PREF.pat || 'tonepuppet-{date}-{time}').replace(/\{song\}/g, S.title || 'song').replace(/\{style\}/g, S.look || 'style').replace(/\{date\}/g, d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate())).replace(/\{time\}/g, z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds()))).slice(0, 80);
     return out || 'tonepuppet';
   }
-  const XO = { q: 'high', abr: 192, mute: false, norm: false, name: '' };
+  const XO = { q: 'high', abr: 192, mute: false, norm: false, name: '', bud: 5 };
   const XQ = { draft: { l: 'Draft', crf: 26, bpp: 0.035 }, std: { l: 'Standard', crf: 21, bpp: 0.06 }, high: { l: 'High', crf: 18, bpp: 0.09 }, best: { l: 'Best', crf: 15, bpp: 0.14 } };
   const xName = () => String(XO.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\.(mp4|webm)$/i, '').trim().slice(0, 80);
   const XP = { on: false, a: 0, b: 0, fi: 0, fo: 0, curve: 'smooth', black: false, run: null };
@@ -1507,6 +1534,21 @@ function __tpBoot() {
   $('xc-cancel').addEventListener('click', () => { cancelRender = true; $('xc-sub').textContent = 'Cancelling…'; });
 
   /* ---------- offline render (desktop app) ---------- */
+  /* short timing test: draws and JPEG-encodes a few frames the way a real export does and returns seconds per megapixel-frame */
+  async function xBench() {
+    const a = activeAudio(), rg = xRegion(), [W, H] = EXPORT[S.aspect][720], cv = document.createElement('canvas');
+    cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const rr = R.createRenderer({ audio: Object.assign({ real: !!src.audio }, a), midi: src.midi });
+    const dur = rg.b - rg.a, base = rg.a + Math.min(dur * 0.3, Math.max(0, dur - 1)), N = 16, SKIP = 4; let t0 = 0;
+    for (let i = 0; i < N; i++) {
+      if (i === SKIP) t0 = performance.now();
+      rr.frame(c, W, H, base + i / 30, 1 / 30, S);
+      const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.93)); await blob.arrayBuffer();
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    const per = (performance.now() - t0) / 1000 / (N - SKIP);
+    return per / (W * H / 1e6) * 1.3; /* a little extra for sending frames to FFmpeg and encoding */
+  }
   async function renderOffline() {
     if (!native || !buffer || rendering) return;
     const a = activeAudio();
@@ -1593,10 +1635,13 @@ function __tpBoot() {
 
   function setAspect(v) {
     S.aspect = v;
-    const [w, h] = PREVIEW[v];
-    view.width = Math.round(w * qLevel); view.height = Math.round(h * qLevel);
+    const [w, h] = PREVIEW[v], vw = Math.round(w * qLevel), vh = Math.round(h * qLevel);
+    /* assigning width/height clears the canvas, so only do it when the size really changes, and always redraw afterwards */
+    if (view.width !== vw) view.width = vw;
+    if (view.height !== vh) view.height = vh;
     stageEl.style.setProperty('--ar', (w / h).toFixed(4));
     if (renderer) renderer.reset();
+    try { forceDraw = true; } catch (e) { /* not ready yet during start-up */ }
   }
 
   const ORIENTS = [
@@ -1774,13 +1819,6 @@ function __tpBoot() {
     setLook(lastLook[f]);
   }
 
-  function setAspect(v) {
-    S.aspect = v;
-    const [w, h] = PREVIEW[v];
-    view.width = Math.round(w * qLevel); view.height = Math.round(h * qLevel);
-    stageEl.style.setProperty('--ar', (w / h).toFixed(4));
-    if (renderer) renderer.reset();
-  }
 
   function buildControls() {
     makeSeg('seg-family', [{ v: 'audio', l: 'Audio-reactive' }, { v: 'midi', l: 'MIDI notes' }], () => S.family, setFamily);
@@ -1837,7 +1875,7 @@ function __tpBoot() {
     // keep the family and look consistent with what is loaded
     if (S.family === 'midi' && !src.midi) { S.family = 'audio'; S.look = lastLook.audio; if (!palTouched && R.LOOKS[S.look].pal) S.palette = R.LOOKS[S.look].pal; markThumbsDirty(); }
     if (!R.LOOKS[S.look] || R.LOOKS[S.look].kind !== S.family) S.look = lastLook[S.family];
-    ['seg-family', 'seg-tag', 'seg-sort', 'seg-logosize', 'seg-aspect', 'seg-orient', 'seg-keys', 'seg-actors', 'seg-color', 'seg-hudsize', 'seg-hudalign', 'seg-bump-mode', 'seg-quality', 'seg-seq-bars', 'seg-seq-grid', 'seg-tone', 'seg-res', 'seg-fps', 'seg-fade-curve', 'seg-xq', 'seg-xabr', 'seg-theme', 'seg-pk-family', 'seg-pk-sort', 'seg-pk-tag', 'xp'].forEach(paintSeg);
+    ['seg-family', 'seg-tag', 'seg-sort', 'seg-logosize', 'seg-aspect', 'seg-orient', 'seg-keys', 'seg-actors', 'seg-color', 'seg-hudsize', 'seg-hudalign', 'seg-bump-mode', 'seg-quality', 'seg-seq-bars', 'seg-seq-grid', 'seg-tone', 'seg-res', 'seg-fps', 'seg-fade-curve', 'seg-xq', 'seg-xabr', 'seg-theme', 'seg-pk-family', 'seg-pk-sort', 'seg-pk-tag', 'seg-xbud', 'xp'].forEach(paintSeg);
     { const x = XPRESETS.find((q) => q.v === xpCurrent()), d = EXPORT[S.aspect][exportRes]; $('xp-hint').textContent = (x ? x.tip + ' ' : 'Custom size. ') + d[0] + '×' + d[1] + ' at ' + exportFps + ' fps.'; placeSafe(); }
     $('seg-family').querySelectorAll('button').forEach((b) => { if (b.dataset.v === 'midi') b.disabled = !src.midi; });
     $('seg-tag').hidden = S.family !== 'midi';
@@ -2688,7 +2726,7 @@ function __tpBoot() {
   const KEY = 'tonepuppet.xport.v1'; const st = store.get(KEY, {});
   XP.fi = Math.max(0, Math.min(10, +st.fi || 0)); XP.fo = Math.max(0, Math.min(15, +st.fo || 0)); XP.curve = st.curve === 'linear' ? 'linear' : 'smooth'; XP.black = !!st.black; snap.checked = st.snap !== false;
   const OKEY = 'tonepuppet.xout.v1'; const so = store.get(OKEY, {});
-  XO.q = XQ[so.q] ? so.q : 'high'; XO.abr = [128, 192, 256, 320].includes(+so.abr) ? +so.abr : 192; XO.mute = !!so.mute; XO.norm = !!so.norm; XO.name = typeof so.name === 'string' ? so.name.slice(0, 80) : '';
+  XO.q = XQ[so.q] ? so.q : 'high'; XO.abr = [128, 192, 256, 320].includes(+so.abr) ? +so.abr : 192; XO.mute = !!so.mute; XO.norm = !!so.norm; XO.name = typeof so.name === 'string' ? so.name.slice(0, 80) : ''; XO.bud = [2, 5, 10, 30].includes(+so.bud) ? +so.bud : 5;
   const saveO = () => store.set(OKEY, XO);
   const sizeStr = (b) => (b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? Math.max(1, Math.round(b / 1e5) / 10) + ' MB' : Math.round(b / 1e3) + ' KB');
   const durStr = (sec) => { sec = Math.round(sec); const m = Math.floor(sec / 60); return m ? m + ' min ' + (sec % 60) + ' s' : sec + ' s'; };
@@ -2702,9 +2740,34 @@ function __tpBoot() {
     const rows = [['Length', fmtT(dur) + ' (' + frames + ' frames)'], ['File size', native ? 'about ' + sizeStr(bytes) : 'about ' + sizeStr(bytes) + ' (MP4)'], ['Render time', !native ? 'Desktop app only' : rs ? 'about ' + durStr(rs * frames * W * H / 1e6) : 'After your first render']];
     el.innerHTML = ''; rows.forEach(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; el.append(a, b); });
   }
+  const AUTO = [{ r: 720, f: 30 }, { r: 720, f: 60 }, { r: 1080, f: 30 }, { r: 1080, f: 60 }];
+  function autoPaint() {
+    const on = !!(native && native.startRender); $('xo-auto').hidden = !on; $('xo-auto-na').hidden = on;
+    const box = $('xo-auto-res'); box.innerHTML = ''; if (!on || !buffer) return;
+    let rs = 0; try { rs = +store.get('tonepuppet.rspeed', 0) || 0; } catch (e) { /* ignore */ }
+    if (!rs) return;
+    const rg = xRegion(), dur = rg.b - rg.a, rows = AUTO.map((o) => { const d = EXPORT[S.aspect][o.r], secs = rs * Math.ceil(dur * o.f) * d[0] * d[1] / 1e6; return { o, d, secs, px: d[0] * d[1] * o.f }; });
+    const fit = rows.filter((x) => x.secs <= XO.bud * 60).sort((a, b) => b.px - a.px)[0] || rows.slice().sort((a, b) => a.secs - b.secs)[0];
+    rows.forEach((x) => {
+      const row = document.createElement('div'); row.className = 'ar' + (x === fit ? ' best' : '');
+      const l = document.createElement('div'); l.textContent = x.o.r + 'p · ' + x.o.f + ' fps'; const sm = document.createElement('small'); sm.textContent = x.d[0] + '×' + x.d[1] + (x === fit ? (x.secs <= XO.bud * 60 ? ' · suggested' : ' · fastest, but over your limit') : ''); l.appendChild(sm);
+      const t = document.createElement('span'); t.textContent = 'about ' + durStr(x.secs);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm' + (x === fit ? ' primary' : ''); b.textContent = exportRes === x.o.r && exportFps === x.o.f ? 'In use' : 'Use'; b.disabled = exportRes === x.o.r && exportFps === x.o.f;
+      b.addEventListener('click', () => { exportRes = x.o.r; exportFps = x.o.f; markThumbsDirty(); syncControls(); outputs(); });
+      row.append(l, t, b); box.appendChild(row);
+    });
+  }
+  makeSeg('seg-xbud', [2, 5, 10, 30].map((v) => ({ v, l: v + ' min' })), () => XO.bud, (v) => { XO.bud = +v; saveO(); autoPaint(); });
+  $('xo-test').addEventListener('click', async () => {
+    const b = $('xo-test'); if (!buffer || rendering || recorder) return;
+    b.disabled = true; b.textContent = 'Testing…'; pause();
+    try { const rs = await xBench(); store.set('tonepuppet.rspeed', rs); $('xo-auto-h').textContent = 'Based on a short test. It gets more accurate after your first export.'; }
+    catch (e) { $('xo-auto-h').textContent = 'The test could not run: ' + (e && e.message ? e.message : e); }
+    b.disabled = false; b.textContent = 'Test again'; autoPaint(); estimate();
+  });
   makeSeg('seg-xq', Object.keys(XQ).map((k) => ({ v: k, l: XQ[k].l })), () => XO.q, (v) => { XO.q = v; saveO(); estimate(); });
   makeSeg('seg-xabr', [128, 192, 256, 320].map((v) => ({ v, l: v + ' kbps' })), () => XO.abr, (v) => { XO.abr = +v; saveO(); estimate(); });
-  ['seg-xq', 'seg-xabr', 'seg-fade-curve'].forEach((id) => { if ($(id)._get) paintSeg(id); });
+  ['seg-xq', 'seg-xabr', 'seg-xbud', 'seg-fade-curve'].forEach((id) => { if ($(id)._get) paintSeg(id); });
   $('xo-mute').checked = XO.mute; $('xo-norm').checked = XO.norm; $('xo-name').value = XO.name;
   $('xo-mute').addEventListener('change', (e) => { XO.mute = e.target.checked; saveO(); outputs(); });
   $('xo-norm').addEventListener('change', (e) => { XO.norm = e.target.checked; saveO(); });
@@ -2767,7 +2830,7 @@ function __tpBoot() {
     const s = summary(); $('xr-sum').textContent = s; $('adv-foot-sum').textContent = s;
     $('adv-open').disabled = !buffer;
     const [W, H] = (EXPORT[S.aspect] || [[0, 0]])[exportRes] || [0, 0]; $('adv-fmt').textContent = W ? W + '×' + H + ' at ' + exportFps + ' fps.' : '';
-    $('seg-xabr').querySelectorAll('button').forEach((b) => { b.disabled = XO.mute; }); $('xo-norm').disabled = XO.mute; estimate();
+    $('seg-xabr').querySelectorAll('button').forEach((b) => { b.disabled = XO.mute; }); $('xo-norm').disabled = XO.mute; estimate(); autoPaint();
     $('adv-rec').textContent = $('rec').textContent; $('adv-rec').disabled = $('rec').disabled; const off = $('offline'); $('adv-render').hidden = !native || (off && off.hidden); $('adv-render').disabled = $('render').disabled;
   }
   function paint() {
@@ -2813,6 +2876,16 @@ function __tpBoot() {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
   $('adv-rec').addEventListener('click', () => { if (!recorder) dlg.close(); $('rec').click(); });
   $('adv-render').addEventListener('click', () => { dlg.close(); $('render').click(); });
+  /* on phones the Region, Fades and Output cards fold away so the preview and timeline have room */
+  const mq = window.matchMedia ? window.matchMedia('(max-width: 820px)') : { matches: false };
+  dlg.querySelectorAll('.adv-sec').forEach((sec) => {
+    const h = sec.querySelector('h3'); if (!h) return;
+    h.tabIndex = 0; h.setAttribute('role', 'button');
+    const flip = () => { if (!mq.matches) return; sec.classList.toggle('coll'); h.setAttribute('aria-expanded', String(!sec.classList.contains('coll'))); };
+    h.addEventListener('click', flip); h.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
+  const foldDefault = () => dlg.querySelectorAll('.adv-sec').forEach((sec, i) => { const h = sec.querySelector('h3'); sec.classList.toggle('coll', mq.matches && i > 0); if (h) h.setAttribute('aria-expanded', String(!(mq.matches && i > 0))); });
+  $('adv-open').addEventListener('click', foldDefault);
   xrPaint = paint;
   xrHead = (t) => {
     if (!dlg.open) return; const L = viewLen(), f = L ? (t - vs) / L : 0; head.style.display = f < 0 || f > 1 ? 'none' : ''; head.style.left = Math.min(100, f * 100) + '%'; $('xr-now').textContent = fmtT(t);
@@ -2820,7 +2893,7 @@ function __tpBoot() {
   };
   xrMirror = () => { if (!dlg.open || !buffer) return; if (pv.width !== view.width || pv.height !== view.height) { pv.width = view.width; pv.height = view.height; } pv.getContext('2d').drawImage(view, 0, 0); };
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => draw()).observe(wrap);
-  const resetOut = () => { Object.assign(XO, { q: 'high', abr: 192, mute: false, norm: false, name: '' }); XP.fi = 0; XP.fo = 0; XP.curve = 'smooth'; XP.black = false; saveO(); save(); $('xo-mute').checked = false; $('xo-norm').checked = false; $('xo-name').value = ''; ['seg-xq', 'seg-xabr', 'seg-fade-curve'].forEach(paintSeg); paint(); };
+  const resetOut = () => { Object.assign(XO, { q: 'high', abr: 192, mute: false, norm: false, name: '', bud: 5 }); XP.fi = 0; XP.fo = 0; XP.curve = 'smooth'; XP.black = false; saveO(); save(); $('xo-mute').checked = false; $('xo-norm').checked = false; $('xo-name').value = ''; ['seg-xq', 'seg-xabr', 'seg-xbud', 'seg-fade-curve'].forEach(paintSeg); paint(); };
   window.__xr = { reset: resetOut, XP, fadeAt, xRegion, paint, summary };
   paint();
 })();
