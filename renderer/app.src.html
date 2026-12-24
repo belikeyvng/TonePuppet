@@ -383,8 +383,11 @@ dialog.setd::backdrop { background: rgba(10,10,9,.55); }
 dialog.adv { border: 1.5px solid var(--fg); background: var(--panel); color: var(--fg); border-radius: 18px; padding: 0; width: min(1180px, calc(100vw - 24px)); height: min(calc(100dvh - 24px), 860px); max-height: none; overflow: hidden; box-shadow: 0 8px 0 var(--sh), 0 20px 60px rgba(0,0,0,.45); }
 dialog.adv[open] { display: flex; flex-direction: column; }
 dialog.adv::backdrop { background: rgba(10,10,9,.55); }
-.adv-body { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 16px; padding: 14px; align-items: start; }
-.adv-main, .adv-side { display: grid; gap: 10px; min-width: 0; }
+.adv-body { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 16px; padding: 14px; align-items: stretch; }
+/* desktop: the preview column stays put and only the controls column scrolls */
+.adv-main, .adv-side { display: grid; gap: 10px; min-width: 0; min-height: 0; align-content: start; grid-auto-rows: max-content; overflow-y: auto; overscroll-behavior: contain; }
+.adv-side { padding-right: 6px; }
+.adv-main { padding: 0 3px 6px 3px; }
 .adv-prevbox { background: #08070d; border: 1.5px solid var(--edge); border-radius: 12px; display: grid; place-items: center; overflow: hidden; }
 .adv-prevbox canvas { display: block; width: 100%; height: auto; max-height: 46dvh; object-fit: contain; }
 .adv-time { font: 700 13px/1 var(--mono, ui-monospace, monospace); margin-left: auto; }
@@ -402,7 +405,7 @@ dialog.adv::backdrop { background: rgba(10,10,9,.55); }
 .adv-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-top: 1.5px solid var(--fg); }
 .adv-foot .hint { margin: 0; min-width: 0; flex: 1; }
 @media (max-width: 820px) {
-  .adv-body { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+  .adv-body { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; align-items: start; overflow: auto; }
   .adv-main, .adv-side { display: contents; }
   dialog.adv { width: 100vw; height: 100dvh; border-radius: 0; border-width: 0; }
   /* the preview stays put while the rest scrolls underneath */
@@ -892,6 +895,7 @@ dialog.pop:not([open]) { display: none; }
       <div class="wave" id="xr-wrap"><canvas id="xr-wave" aria-label="Song waveform with the export region"></canvas><i class="wave-head" id="xr-head"></i></div>
       <input type="range" id="xr-pan" min="0" max="0" value="0" aria-label="Scroll the waveform" hidden>
       <div class="btn-row wtools"><button class="btn sm" id="xr-out" type="button" aria-label="Zoom out" disabled>−</button><button class="btn sm" id="xr-in" type="button" aria-label="Zoom in">+</button><button class="btn sm" id="xr-fit" type="button" disabled>Fit song</button><span class="hint">Click to jump. Ctrl + scroll or pinch to zoom.</span></div>
+    
     </div>
     <div class="adv-side">
       <section class="adv-sec"><h3>Region</h3>
@@ -903,6 +907,7 @@ dialog.pop:not([open]) { display: none; }
         <label class="chk"><input type="checkbox" id="xr-snap"><span>Snap to bars</span></label>
         <p class="hint" id="xr-len"></p>
       </section>
+      
       <section class="adv-sec"><h3>Fades</h3>
         <div class="row"><label for="fade-in">Fade in <output id="o-fade-in">Off</output></label><input type="range" id="fade-in" min="0" max="10" step="0.1" value="0"></div>
         <div class="row"><label for="fade-out">Fade out <output id="o-fade-out">Off</output></label><input type="range" id="fade-out" min="0" max="15" step="0.1" value="0"></div>
