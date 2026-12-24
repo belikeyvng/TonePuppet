@@ -45,6 +45,14 @@ function cleanup() {
 }
 
 const goodDir = (d) => { try { return typeof d === 'string' && d && fs.statSync(d).isDirectory() ? d : ''; } catch (e) { return ''; } };
+ipcMain.handle('manual:savePdf', async () => {
+  const srcPdf = path.join(__dirname, 'docs', 'TonePuppet-manual.pdf');
+  if (!fs.existsSync(srcPdf)) return { ok: false, error: 'The PDF manual is not included in this build.' };
+  const r = await dialog.showSaveDialog(win, { defaultPath: 'TonePuppet-manual.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePath) return { ok: false, cancelled: true };
+  try { fs.copyFileSync(srcPdf, r.filePath); return { ok: true, path: r.filePath }; } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+
 ipcMain.handle('settings:pickFolder', async (_e, cur) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: goodDir(cur) || undefined });
   if (r.canceled || !r.filePaths[0]) return { ok: false, cancelled: true };

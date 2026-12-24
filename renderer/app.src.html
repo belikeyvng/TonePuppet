@@ -46,16 +46,17 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* splash: the puppet drops in on its strings, then the overlay lifts. Only transform and opacity are animated, so the browser runs it off the main thread and it stays smooth while the app starts up. Never blocks input. */
-#splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; align-content: center; gap: 22px; background: var(--bg); pointer-events: none; animation: splashout .4s ease 1.5s forwards; will-change: opacity; }
-#splash .sp-mark { width: min(34vw, 150px); height: auto; overflow: visible; will-change: transform, opacity; animation: sdrop .75s cubic-bezier(.3,1.4,.5,1) .1s both, sway 1.8s ease-in-out .85s infinite alternate; transform-origin: 50% 0; }
+#splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; align-content: center; gap: 16px; background: var(--bg); pointer-events: none; animation: splashout .4s ease 1.5s forwards; will-change: opacity; }
+#splash .sp-mark { width: min(24vw, 96px); height: auto; overflow: visible; will-change: transform, opacity; animation: sdrop .75s cubic-bezier(.3,1.4,.5,1) .1s both, sway 1.8s ease-in-out .85s infinite alternate; transform-origin: 50% 0; }
 #splash .bar { fill: var(--red); }
 #splash .body { fill: var(--fg); }
 #splash .eye, #splash .m { fill: var(--panel); }
 #splash .strings { stroke: var(--fg); stroke-width: 1.6; fill: none; }
 #splash .sp-word { text-align: center; display: grid; gap: 8px; will-change: transform, opacity; animation: sfade .45s ease .55s both; }
-#splash .sp-word b { font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 8vw, 46px); letter-spacing: .01em; line-height: .9; color: var(--fg); }
-#splash .sp-word .by { font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
-#splash .sp-word em { font-style: normal; font-weight: 800; font-size: clamp(15px, 4vw, 19px); letter-spacing: .2em; text-transform: uppercase; color: var(--fg); padding-bottom: 7px; border-bottom: 3px solid var(--red); justify-self: center; }
+#splash .sp-word b { font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 6.5vw, 38px); letter-spacing: .01em; line-height: .9; color: var(--fg); }
+#splash .sp-word .by { display: none; }
+#splash .sp-word em::before { content: 'by '; }
+#splash .sp-word em { font-style: normal; font-weight: 600; font-size: 8px; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); justify-self: center; }
 @keyframes sdrop { from { transform: translateY(-60px) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
 @keyframes sfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -936,7 +937,7 @@ dialog.pop:not([open]) { display: none; }
 <div class="xchip" id="xchip" hidden role="status" aria-live="polite"><div class="xc-top"><b>Rendering MP4</b><span id="xc-pct">0%</span></div><div class="progress"><i id="xc-bar"></i></div><div class="xc-sub" id="xc-sub"></div><button class="btn sm" id="xc-cancel" type="button">Cancel</button></div>
 <div class="xtoast" id="xtoast" hidden role="status" aria-live="polite"><div class="xt-top"><b id="xt-title">Export finished</b><button class="xt-x" id="xt-close" type="button" aria-label="Dismiss">×</button></div><div class="xt-name" id="xt-name"></div><div class="xt-path" id="xt-path"></div><div class="btn-row" id="xt-acts"></div></div>
 <dialog class="help" id="help-dlg" aria-labelledby="help-title">
-  <div class="help-hd"><b id="help-title">TonePuppet manual</b><span class="help-acts"><button class="btn" id="help-full" type="button" aria-pressed="false" title="Fill the whole screen">Fullscreen</button><button class="btn" id="help-dl" type="button" title="Save the manual as a file you can open offline">Download</button><button class="btn" id="help-close" type="button">Close</button></span></div>
+  <div class="help-hd"><b id="help-title">TonePuppet manual</b><span class="help-acts"><button class="btn" id="help-full" type="button" aria-pressed="false" title="Fill the whole screen">Fullscreen</button><button class="btn" id="help-pdf" type="button" title="Save the manual as a PDF" hidden>PDF</button><button class="btn" id="help-dl" type="button" title="Save the manual as a file you can open offline">Download</button><button class="btn" id="help-close" type="button">Close</button></span></div>
   <iframe id="help-frame" title="TonePuppet user manual"></iframe>
 </dialog>
 <nav class="bnav" id="bnav" role="tablist" aria-label="Settings sections"></nav>
@@ -2429,9 +2430,19 @@ function __tpBoot() {
       try {
         const doc = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n' + m + '\n</html>\n';
         const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' })), a = document.createElement('a'); a.href = url; a.download = 'TonePuppet-manual.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-        say('Manual saved as TonePuppet-manual.html. Open it in any browser, and use Print there to make a PDF.');
+        say('Manual saved as TonePuppet-manual.html. Open it in any browser to read it offline.');
       } catch (e) { say('Could not save the manual here. The project folder has docs/TonePuppet-manual.html.'); }
     });
+    if (native && native.saveManualPdf) {
+      $('help-pdf').hidden = false;
+      $('help-pdf').addEventListener('click', async () => {
+        try {
+          const r = await native.saveManualPdf();
+          if (r && r.ok) { say('Manual saved to ' + r.path); exportToast('Manual saved', r.path); }
+          else if (!(r && r.cancelled)) say((r && r.error) || 'Could not save the PDF.', true);
+        } catch (e) { say('Could not save the PDF.', true); }
+      });
+    }
     $('help-close').addEventListener('click', () => d.close());
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     d.addEventListener('close', () => { f.srcdoc = ''; if (d.classList.contains('full')) setFull(false); });

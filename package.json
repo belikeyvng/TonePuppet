@@ -5,6 +5,7 @@
   "main": "main.js",
   "scripts": {
     "build": "node build.js",
+    "manual:pdf": "electron tools/make-manual-pdf.js",
     "start": "node build.js && electron .",
     "test": "node test/core.test.js && node test/looks.test.js && node test/stretch.test.js && node test/kick.test.js && node test/autopilot.test.js",
     "dist": "node build.js && electron-builder",
@@ -24,6 +25,7 @@
       "main.js",
       "preload.js",
       "build/icon.png",
+      "docs/TonePuppet-manual.pdf",
       "renderer/index.html",
       "renderer/fonts/**",
       "renderer/core.js",
